@@ -159,8 +159,9 @@ export default function AccountProfile() {
                       <input
                         type="email"
                         value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        className="w-full px-4 py-3.5 bg-surface border border-surface-container-highest rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-on-surface outline-none hover:border-primary/30"
+                        readOnly
+                        className="w-full px-4 py-3.5 bg-surface-container-highest border border-surface-container-highest rounded-xl text-on-surface-variant outline-none cursor-not-allowed opacity-70"
+                        title="Alamat email tidak dapat diubah"
                       />
                     </div>
                     <div className="space-y-2">

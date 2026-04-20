@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Search, Shield, User, Calendar, Crown, MoreVertical, CheckCircle2, XCircle, Clock } from 'lucide-react';
-import { motion } from 'motion/react';
+import React, { useState, useEffect } from 'react';
+import { Search, Shield, User, Calendar, Crown, MoreVertical, CheckCircle2, XCircle, Clock, Loader2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import PageTransition from '../components/PageTransition';
 import AppSidebar from '../components/AppSidebar';
+import { apiRequest } from '../lib/api';
 
 interface MemberData {
   id: string;
@@ -13,22 +14,33 @@ interface MemberData {
   status: 'Member' | 'Non-Member';
 }
 
-const mockMembers: MemberData[] = [
-  { id: 'MMI-8492-ELT', name: 'Eleanor Vance', email: 'eleanor.v@example.com', registrationDate: 'Jan 15, 2026', expirationDate: 'Dec 12, 2026', status: 'Member' },
-  { id: 'MMI-7321-NON', name: 'Marcus Sterling', email: 'm.sterling@example.com', registrationDate: 'Mar 22, 2026', expirationDate: '-', status: 'Non-Member' },
-  { id: 'MMI-9102-ELT', name: 'Sophia Chen', email: 'schen.arch@example.com', registrationDate: 'Nov 01, 2025', expirationDate: 'Nov 01, 2026', status: 'Member' },
-  { id: 'MMI-2241-MEM', name: 'James Rutherford', email: 'jrutherford@example.com', registrationDate: 'Feb 10, 2025', expirationDate: 'Feb 10, 2026', status: 'Member' },
-  { id: 'MMI-5512-NON', name: 'Isabella Rossi', email: 'i.rossi@example.com', registrationDate: 'Apr 05, 2026', expirationDate: '-', status: 'Non-Member' },
-];
-
 export default function Membership() {
+  const [members, setMembers] = useState<MemberData[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchMembers = async () => {
+      try {
+        setIsLoading(true);
+        const data = await apiRequest<{members: MemberData[]}>('/api/auth/all-memberships/');
+        setMembers(data.members);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchMembers();
+  }, []);
   
-  const filteredMembers = mockMembers.filter(m => 
-    m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    m.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    m.email.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredMembers = React.useMemo(() => {
+    return members.filter(m => 
+      m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      m.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      m.email.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [members, searchQuery]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -104,7 +116,15 @@ export default function Membership() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-container-highest">
-                  {filteredMembers.map((member) => (
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-12 text-center text-on-surface-variant">
+                        <div className="flex justify-center items-center">
+                          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                        </div>
+                      </td>
+                    </tr>
+                  ) : filteredMembers.map((member) => (
                     <motion.tr variants={itemVariants} key={member.id} className="hover:bg-surface-container-highest/30 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-4">
@@ -146,7 +166,7 @@ export default function Membership() {
                       </td>
                     </motion.tr>
                   ))}
-                  {filteredMembers.length === 0 && (
+                  {!isLoading && filteredMembers.length === 0 && (
                     <tr>
                       <td colSpan={5} className="px-6 py-12 text-center text-on-surface-variant">
                         No members found matching your search.

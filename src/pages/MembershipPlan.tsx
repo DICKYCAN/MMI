@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence, Variants } from 'framer-motion';
-import { Plus, Edit2, Save, X, CreditCard, CheckCircle2, Shield, Trash2 } from 'lucide-react';
+import { Plus, Edit2, Save, X, CreditCard, CheckCircle2, Shield, Trash2, Loader2 } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import AppSidebar from '../components/AppSidebar';
+import { apiRequest } from '../lib/api';
 
 interface Plan {
   id: string;
@@ -11,30 +12,12 @@ interface Plan {
   duration: string;
 }
 
-const initialPlans: Plan[] = [
-  {
-    id: '1',
-    name: 'Standard Heritage',
-    price: '$2,500',
-    duration: '12'
-  },
-  {
-    id: '2',
-    name: 'Premium Collector',
-    price: '$5,000',
-    duration: '12'
-  },
-  {
-    id: '3',
-    name: 'Elite Member',
-    price: '$10,000',
-    duration: '12'
-  }
-];
 
 export default function MembershipPlan() {
-  const [plans, setPlans] = useState<Plan[]>(initialPlans);
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [notification, setNotification] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
   
   // Editing state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -65,10 +48,38 @@ export default function MembershipPlan() {
     }, 3000);
   };
 
-  const handleDeletePlan = (id: string, name: string) => {
+  const fetchPlans = async () => {
+    try {
+      setIsLoading(true);
+      const data = await apiRequest<{plans: Plan[]}>('/api/auth/membership-plans/');
+      setPlans(data.plans.map(p => ({
+        ...p,
+        price: String(p.price).startsWith('Rp') ? String(p.price) : `Rp${p.price}`,
+      })));
+    } catch (err) {
+      console.error(err);
+      showNotification('Failed to fetch membership plans');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPlans();
+  }, []);
+
+  const handleDeletePlan = async (id: string, name: string) => {
     if (confirm(`Are you sure you want to delete the ${name} plan?`)) {
-      setPlans(plans.filter(p => p.id !== id));
-      showNotification(`${name} plan has been successfully deleted.`);
+      try {
+        await apiRequest('/api/auth/membership-plans/', {
+          method: 'DELETE',
+          body: { id }
+        });
+        setPlans(plans.filter(p => p.id !== id));
+        showNotification(`${name} plan has been successfully deleted.`);
+      } catch (err) {
+        showNotification('Failed to delete plan.');
+      }
     }
   };
 
@@ -79,28 +90,40 @@ export default function MembershipPlan() {
     setEditDuration(plan.duration);
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     if (!editingId) return;
-    setPlans(plans.map(p => p.id === editingId ? { ...p, name: editName, price: editPrice, duration: editDuration } : p));
-    setEditingId(null);
+    try {
+      const data = await apiRequest<{plan: Plan}>('/api/auth/membership-plans/', {
+        method: 'PUT',
+        body: { id: editingId, name: editName, price: editPrice, duration: editDuration }
+      });
+      setPlans(plans.map(p => p.id === editingId ? { ...p, name: data.plan.name, price: data.plan.price, duration: data.plan.duration } : p));
+      setEditingId(null);
+      showNotification('Plan updated successfully.');
+    } catch (err) {
+      showNotification('Failed to update plan.');
+    }
   };
 
-  const handleAddPlan = (e: React.FormEvent) => {
+  const handleAddPlan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPlanName || !newPlanPrice) return;
     
-    const newPlan: Plan = {
-      id: Date.now().toString(),
-      name: newPlanName,
-      price: newPlanPrice,
-      duration: newPlanDuration || '12'
-    };
-    
-    setPlans([...plans, newPlan]);
-    setIsAdding(false);
-    setNewPlanName('');
-    setNewPlanPrice('');
-    setNewPlanDuration('');
+    try {
+      const data = await apiRequest<{plan: Plan}>('/api/auth/membership-plans/', {
+        method: 'POST',
+        body: { name: newPlanName, price: newPlanPrice, duration: newPlanDuration || '12' }
+      });
+      
+      setPlans([...plans, data.plan]);
+      setIsAdding(false);
+      setNewPlanName('');
+      setNewPlanPrice('');
+      setNewPlanDuration('');
+      showNotification('Plan created successfully.');
+    } catch (err) {
+      showNotification('Failed to create plan.');
+    }
   };
 
   return (
@@ -138,6 +161,11 @@ export default function MembershipPlan() {
             </motion.header>
 
             <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {isLoading ? (
+                <div className="col-span-1 lg:col-span-3 flex justify-center py-20">
+                  <Loader2 className="w-10 h-10 text-primary animate-spin" />
+                </div>
+              ) : (
               <AnimatePresence>
                 {plans.map((plan) => (
                   <motion.div 
@@ -215,6 +243,7 @@ export default function MembershipPlan() {
                   </motion.div>
                 ))}
               </AnimatePresence>
+              )}
             </motion.div>
           </motion.div>
         </main>

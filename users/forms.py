@@ -123,13 +123,4 @@ class ResetPasswordForm(forms.Form):
 class ProfileUpdateForm(forms.ModelForm):
     class Meta:
         model = CustomUser
-        fields = ('full_name', 'email', 'phone_number', 'institution', 'address')
-
-    def clean_email(self):
-        email = self.cleaned_data['email'].strip().lower()
-        queryset = CustomUser.objects.filter(email=email)
-        if self.instance.pk:
-            queryset = queryset.exclude(pk=self.instance.pk)
-        if queryset.exists():
-            raise ValidationError('Email ini sudah digunakan akun lain.')
-        return email
+        fields = ('full_name', 'phone_number', 'institution', 'address')
