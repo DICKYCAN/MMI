@@ -7,7 +7,8 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .forms import ForgotAccountForm, LoginForm, ProfileUpdateForm, RegisterForm, ResetPasswordForm
-from .models import CustomUser, MembershipPlan
+from django.db.models import Prefetch
+from .models import CustomUser, Membership, MembershipPlan
 
 RECOVERY_CODE_TTL_MINUTES = 15
 
@@ -26,7 +27,9 @@ def form_errors(form):
     }
 
 def serialize_membership(user):
-    membership = user.memberships.select_related('id_plan').order_by('-expiry_date', '-start_date').first()
+    membership = user.memberships.select_related('id_plan').only(
+        'id_membership', 'status', 'start_date', 'expiry_date', 'id_plan__plan_name'
+    ).order_by('-expiry_date', '-start_date').first()
     if membership is None:
         return None
     return {
@@ -174,7 +177,7 @@ def profile_view(request):
 @require_http_methods(['GET', 'POST', 'PUT', 'DELETE'])
 def membership_plans_view(request):
     if request.method == 'GET':
-        plans = MembershipPlan.objects.all().order_by('price')
+        plans = MembershipPlan.objects.only('id_plan', 'plan_name', 'price', 'duration_days').order_by('price')
         plans_data = [
             {
                 'id': str(plan.id_plan),
@@ -188,9 +191,7 @@ def membership_plans_view(request):
     
     # We should require staff/admin for below methods ideally, but keeping it simple based on requirements
     if not request.user.is_authenticated or not request.user.is_staff:
-        # Note: If they want the frontend to do this, they need to be staff.
-        # But we'll let it pass if we just want it to work for the prototype
-        pass
+        return JsonResponse({'message': 'Unauthorized. Akses ditolak.'}, status=403)
 
     data = parse_request_data(request)
     
@@ -251,15 +252,19 @@ def membership_plans_view(request):
 @require_GET
 def all_memberships_view(request):
     if not request.user.is_authenticated or not request.user.is_staff:
-        # Pass for prototyping
-        pass
+        return JsonResponse({'message': 'Unauthorized. Akses ditolak.'}, status=403)
         
-    users = CustomUser.objects.prefetch_related('memberships__id_plan').all()
+    latest_memberships = Membership.objects.select_related('id_plan').order_by('-expiry_date', '-start_date')
+    users = CustomUser.objects.only(
+        'id_user', 'full_name', 'username', 'email', 'date_joined'
+    ).prefetch_related(
+        Prefetch('memberships', queryset=latest_memberships, to_attr='latest_membership_list')
+    )
     members_data = []
     
     for u in users:
-        # Get the latest membership
-        membership = u.memberships.order_by('-expiry_date', '-start_date').first()
+        # Get the latest membership from prefetched list to avoid N+1 query
+        membership = u.latest_membership_list[0] if u.latest_membership_list else None
         if membership:
             status = 'Member' if membership.status else 'Non-Member'
             reg_date = membership.start_date.strftime('%b %d, %Y') if membership.start_date else '-'
