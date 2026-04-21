@@ -51,7 +51,7 @@ export default function MembershipPlan() {
   const fetchPlans = async () => {
     try {
       setIsLoading(true);
-      const data = await apiRequest<{plans: Plan[]}>('/api/auth/membership-plans/');
+      const data = await apiRequest<{plans: Plan[]}>('/api/membership/plans/');
       setPlans(data.plans.map(p => ({
         ...p,
         price: String(p.price).startsWith('Rp') ? String(p.price) : `Rp${p.price}`,
@@ -71,7 +71,7 @@ export default function MembershipPlan() {
   const handleDeletePlan = async (id: string, name: string) => {
     if (confirm(`Are you sure you want to delete the ${name} plan?`)) {
       try {
-        await apiRequest('/api/auth/membership-plans/', {
+        await apiRequest('/api/membership/plans/', {
           method: 'DELETE',
           body: { id }
         });
@@ -93,7 +93,7 @@ export default function MembershipPlan() {
   const handleSaveEdit = async () => {
     if (!editingId) return;
     try {
-      const data = await apiRequest<{plan: Plan}>('/api/auth/membership-plans/', {
+      const data = await apiRequest<{plan: Plan}>('/api/membership/plans/', {
         method: 'PUT',
         body: { id: editingId, name: editName, price: editPrice, duration: editDuration }
       });
@@ -110,7 +110,7 @@ export default function MembershipPlan() {
     if (!newPlanName || !newPlanPrice) return;
     
     try {
-      const data = await apiRequest<{plan: Plan}>('/api/auth/membership-plans/', {
+      const data = await apiRequest<{plan: Plan}>('/api/membership/plans/', {
         method: 'POST',
         body: { name: newPlanName, price: newPlanPrice, duration: newPlanDuration || '12' }
       });

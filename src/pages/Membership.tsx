@@ -23,7 +23,7 @@ export default function Membership() {
     const fetchMembers = async () => {
       try {
         setIsLoading(true);
-        const data = await apiRequest<{members: MemberData[]}>('/api/auth/all-memberships/');
+        const data = await apiRequest<{members: MemberData[]}>('/api/membership/all/');
         setMembers(data.members);
       } catch (err) {
         console.error(err);

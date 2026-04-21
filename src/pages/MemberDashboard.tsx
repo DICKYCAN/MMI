@@ -1,12 +1,13 @@
 import { Award, Calendar, CheckCircle2, Clock, Crown, Download, MapPin, X, ArrowUpRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-
+import { useNavigate } from 'react-router-dom';
 import PageTransition from '../components/PageTransition';
 import AppSidebar from '../components/AppSidebar';
 import { useAuth } from '../context/AuthContext';
 
 export default function MemberDashboard() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const firstName = user?.fullName?.split(' ')[0] || 'Member';
   const membership = user?.membership;
@@ -122,7 +123,10 @@ export default function MemberDashboard() {
                 </div>
 
                 <div className="relative z-10 w-full md:w-auto flex flex-col gap-4 shrink-0">
-                  <button className="w-full md:w-auto px-8 py-4 bg-white text-primary font-bold rounded-2xl hover:scale-[1.02] transition-transform flex items-center justify-center shadow-lg">
+                  <button 
+                    onClick={() => navigate('/membership-plan')}
+                    className="w-full md:w-auto px-8 py-4 bg-white text-primary font-bold rounded-2xl hover:scale-[1.02] transition-transform flex items-center justify-center shadow-lg"
+                  >
                     Manage Membership
                   </button>
                 </div>
