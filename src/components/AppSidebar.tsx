@@ -13,6 +13,7 @@ import {
   Menu,
   X,
   FileText,
+  Award
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -34,6 +35,7 @@ export default function AppSidebar() {
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
     { icon: UserCircle, label: 'Profile Hub', path: '/profile' },
     { icon: Calendar, label: 'Events', path: '/manage-events' },
+    { icon: Award, label: 'Certifications', path: '/manage-certifications' },
     { icon: Users, label: 'Membership', path: '/membership' },
     { icon: CreditCard, label: 'Membership Plan', path: '/membership-plan' },
     { icon: FileText, label: 'Reports', path: '/report' },

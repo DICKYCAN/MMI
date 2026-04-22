@@ -18,6 +18,7 @@ export default function AuthTopNav() {
     { name: 'Home', path: '/' },
     { name: 'Membership', path: '/#membership' },
     { name: 'Events', path: '/events' },
+    { name: 'Certification', path: '/certification' },
     { name: 'Dashboard', path: '/dashboard' },
   ];
 

@@ -1,8 +1,8 @@
 import { Calendar, MapPin, ArrowRight, Search, Filter, X, CreditCard, Crown } from 'lucide-react';
-import { motion, AnimatePresence, Variants } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import PageTransition from '../components/PageTransition';
-import AuthTopNav from '../components/AuthTopNav';
+import TopNav from '../components/AuthTopNav';
 
 interface EventData {
   id: number;
@@ -63,8 +63,7 @@ export default function Events() {
     }
   ];
 
-  // 2. TAMBAHKAN TIPE DATA : Variants
-  const containerVariants: Variants = {
+  const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
@@ -72,10 +71,9 @@ export default function Events() {
     }
   };
 
-  // 2. TAMBAHKAN TIPE DATA : Variants
-  const itemVariants: Variants = {
+  const itemVariants = {
     hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" as const } }
   };
 
   return (
@@ -87,13 +85,13 @@ export default function Events() {
           <div className="absolute top-[40%] -right-[15%] w-[60%] h-[60%] rounded-[100%] bg-primary/5 blur-[120px] organic-blob" style={{animationDelay: '-5s'}}></div>
         </div>
 
-        <AuthTopNav />
+        <TopNav />
         
         <main className="relative z-10 pt-32 pb-20 px-6 md:px-12 max-w-7xl mx-auto">
           <motion.header 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
+            transition={{ duration: 0.6, ease: "easeOut" as const }}
             className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6"
           >
             <div>
@@ -120,7 +118,7 @@ export default function Events() {
           <motion.section 
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
+            transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" as const }}
             className="mb-16"
           >
             <div 

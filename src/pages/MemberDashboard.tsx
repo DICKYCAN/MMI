@@ -1,5 +1,5 @@
-import { Award, Calendar, CheckCircle2, Clock, Crown, Download, MapPin, X, ArrowUpRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Award, Calendar, CheckCircle2, Clock, Crown, Download, MapPin, X } from 'lucide-react';
+import { motion, AnimatePresence, Variants } from 'framer-motion';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageTransition from '../components/PageTransition';
@@ -9,6 +9,8 @@ import { useAuth } from '../context/AuthContext';
 export default function MemberDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  
+  // Ekstraksi data user & membership
   const firstName = user?.fullName?.split(' ')[0] || 'Member';
   const membership = user?.membership;
   const membershipLabel = membership?.planName || 'Non-Member';
@@ -28,39 +30,90 @@ export default function MemberDashboard() {
       })
     : '-';
 
-  // --- STATE UNTUK MODAL ---
+  // State untuk Modal
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+  const [isCertModalOpen, setIsCertModalOpen] = useState(false);
 
-  const recentTransactions = [
-    { title: 'Annual Membership Renewal', date: '12 Okt 2026', amount: 'IDR 15.000.000' },
-    { title: 'Digital Vault Insurance', date: '30 Sep 2026', amount: 'IDR 2.500.000' },
-    { title: 'Archival Storage Upgrade', date: '20 Agu 2026', amount: 'IDR 1.250.000' },
-    { title: 'Exclusive Gala Ticket', date: '05 Agu 2026', amount: 'IDR 5.000.000' },
-    { title: 'Heritage Fund Dividend', date: '01 Jul 2026', amount: '+IDR 8.500.000', positive: true },
-  ];
+  // Animasi Framer Motion (Sudah ditambahkan tipe Variants)
+  const containerVariants: Variants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
 
-  const eventHistory = [
-    { title: 'Global Heritage Summit', date: '15 Agu 2026', location: 'Paris, France' },
-    { title: 'Digital Preservation Expo', date: '5 Nov 2025', location: 'Tokyo, Japan' },
-    { title: 'Collectors Private Gala', date: '14 Mei 2025', location: 'Bordeaux, France' },
-    { title: 'Annual Member Meetup', date: '10 Feb 2025', location: 'Jakarta, Indonesia' },
-  ];
+  const itemVariants: Variants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
+  };
 
-  // Hanya tampilkan 3 teratas di halaman utama
-  const displayedTransactions = recentTransactions.slice(0, 3);
-  const displayedEvents = eventHistory.slice(0, 3);
-
-  function handleDownloadCertificate(eventName: string) {
-    const content = `CERTIFICATE OF ATTENDANCE\n\nThis certifies that ${user?.fullName || 'MMI Member'} attended:\n\n${eventName}\n\nGenerated: ${new Date().toLocaleDateString('id-ID')}`;
-    const encodedUri = encodeURI(`data:text/plain;charset=utf-8,${content}`);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `${eventName.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase()}_certificate.txt`);
+  // Menambahkan tipe data string pada parameter
+  const handleDownloadCertificate = (eventName: string) => {
+    const content = `CERTIFICATE OF ATTENDANCE\n\nThis certifies that the member successfully attended:\n\n${eventName}\n\nDate: ${new Date().toLocaleDateString()}`;
+    const encodedUri = encodeURI("data:text/plain;charset=utf-8," + content);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `${eventName.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase()}_certificate.txt`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  }
+  };
+
+  // Dummy Data
+  const allTransactions = [
+    { title: 'Asset Acquisition: Emerald Vault', date: 'Oct 24, 2026', amount: '-$125,000' },
+    { title: 'Annual Membership Renewal', date: 'Oct 12, 2026', amount: '-$10,000' },
+    { title: 'Dividend: Heritage Fund', date: 'Sep 30, 2026', amount: '+$4,250', positive: true },
+    { title: 'Fine Art Insurance Premium', date: 'Sep 15, 2026', amount: '-$2,500' },
+    { title: 'Sale: Vintage Chronograph', date: 'Aug 20, 2026', amount: '+$45,000', positive: true },
+    { title: 'Vault Storage Fee', date: 'Aug 01, 2026', amount: '-$1,200' },
+  ];
+
+  const allEvents = [
+    { title: 'Global Heritage Summit', date: 'Aug 15, 2026', location: 'Paris, France' },
+    { title: 'Elite Membership Gala', date: 'Jan 10, 2026', location: 'New York City, NY' },
+    { title: 'Digital Preservation Expo', date: 'Nov 05, 2025', location: 'Tokyo, Japan' },
+    { title: 'Annual Collectors Auction', date: 'Jul 22, 2025', location: 'London, UK' },
+    { title: 'Private Vineyard Tour', date: 'May 14, 2025', location: 'Bordeaux, France' },
+  ];
+
+  const displayedTransactions = allTransactions.slice(0, 3);
+  const displayedEvents = allEvents.slice(0, 3);
+
+  const certificationHistory = [
+    {
+      id: 'cert-1',
+      name: 'Certified Governance Consultant',
+      date: 'Apr 20, 2026',
+      status: 'Approved',
+      certUrl: '#'
+    },
+    {
+      id: 'cert-2',
+      name: 'Wealth Preservation Specialist',
+      date: 'Jan 15, 2025',
+      status: 'Approved',
+      certUrl: '#'
+    },
+    {
+      id: 'cert-3',
+      name: 'Digital Vault Architect',
+      date: 'May 10, 2026',
+      status: 'Pending',
+      certUrl: null
+    },
+    {
+      id: 'cert-4',
+      name: 'Legacy Trust Administrator',
+      date: 'Feb 28, 2026',
+      status: 'Failed',
+      certUrl: null
+    }
+  ];
 
   return (
     <PageTransition>
@@ -117,7 +170,7 @@ export default function MemberDashboard() {
                     <span>Valid until {membershipExpiry}</span>
                     <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
                     <span className="font-mono bg-white/10 px-2 py-1 rounded-md">
-                      ID: {membership?.memberId || user?.idUser.slice(0, 8).toUpperCase()}
+                      ID: {membership?.memberId || user?.idUser?.slice(0, 8).toUpperCase() || 'N/A'}
                     </span>
                   </div>
                 </div>
@@ -133,97 +186,140 @@ export default function MemberDashboard() {
               </div>
             </motion.section>
 
-            {/* TRANSACTIONS SECTION */}
-            <motion.section
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.15 }}
-              className="glass-card rounded-[2rem] p-8 mb-8"
-            >
-              <div className="flex items-center justify-between w-full mb-6">
-                <h2 className="text-xl font-bold text-on-surface">Recent Transactions</h2>
-                <button 
-                  onClick={() => setIsTxModalOpen(true)}
-                  className="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors flex items-center gap-1"
-                >
-                  View All <ArrowUpRight className="w-4 h-4" />
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                {displayedTransactions.map((transaction) => (
-                  <div key={transaction.title} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl bg-surface-container-low border border-surface-container-highest hover:border-primary/30 transition-all group gap-4">
-                    <div className="flex items-start sm:items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-surface-container-highest group-hover:bg-primary/10 flex items-center justify-center text-on-surface-variant group-hover:text-primary transition-colors shrink-0 mt-0.5 sm:mt-0">
-                        <Clock className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="font-bold text-on-surface group-hover:text-primary transition-colors">{transaction.title}</div>
-                        <div className="text-sm text-on-surface-variant mt-1">{transaction.date}</div>
-                      </div>
-                    </div>
-                    <div className={`font-bold shrink-0 ${transaction.positive ? 'text-green-600' : 'text-on-surface'}`}>
-                      {transaction.amount}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.section>
-
-            {/* EVENTS SECTION */}
-            <motion.section
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-            >
-              <div className="flex items-center justify-between w-full mb-6 px-2">
-                <h2 className="text-xl font-bold text-on-surface">Event History</h2>
-                <button 
-                  onClick={() => setIsEventModalOpen(true)}
-                  className="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors flex items-center gap-1"
-                >
-                  View All <ArrowUpRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                {displayedEvents.map((event) => (
-                  <div key={event.title} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl bg-surface-container-low border border-surface-container-highest hover:border-primary/30 transition-all group gap-4">
-                    <div className="flex items-start sm:items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-surface-container-highest group-hover:bg-primary/10 flex items-center justify-center text-on-surface-variant group-hover:text-primary transition-colors shrink-0 mt-0.5 sm:mt-0">
-                        <Award className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="font-bold text-on-surface group-hover:text-primary transition-colors">{event.title}</div>
-                        <div className="text-sm text-on-surface-variant flex items-center gap-2 mt-1">
-                          <span className="flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5" />
-                            {event.date}
-                          </span>
-                          <span className="w-1 h-1 rounded-full bg-surface-container-highest hidden sm:block" />
-                          <span className="flex items-center gap-1.5 hidden sm:flex">
-                            <MapPin className="w-3.5 h-3.5" />
-                            {event.location}
-                          </span>
+            {/* Sections */}
+            <div className="space-y-10">
+              {/* Recent Transactions */}
+              <motion.section variants={itemVariants} initial="hidden" animate="visible">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold text-on-surface">Recent Transactions</h2>
+                  <button 
+                    onClick={() => setIsTxModalOpen(true)}
+                    className="text-sm font-bold text-primary hover:text-primary/80 transition-colors"
+                  >
+                    View All
+                  </button>
+                </div>
+                <div className="space-y-4">
+                  {displayedTransactions.map((tx, i) => (
+                    <motion.div 
+                      key={i} 
+                      whileHover={{ scale: 1.01, y: -2 }}
+                      className="flex items-center justify-between p-5 rounded-2xl glass-card transition-all cursor-pointer"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary">
+                          <Clock className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="font-bold text-on-surface">{tx.title}</div>
+                          <div className="text-sm text-on-surface-variant">{tx.date}</div>
                         </div>
                       </div>
-                    </div>
-                    <button
-                      onClick={() => handleDownloadCertificate(event.title)}
-                      className="w-full sm:w-auto px-4 py-2 bg-surface border border-surface-container-highest text-on-surface font-bold rounded-lg group-hover:text-primary group-hover:border-primary/30 group-hover:bg-primary/5 transition-all flex items-center justify-center gap-2 text-sm shrink-0"
+                      <div className={`font-bold ${tx.positive ? 'text-primary' : 'text-on-surface'}`}>
+                        {tx.amount}
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </motion.section>
+
+              {/* Event History */}
+              <motion.section variants={itemVariants} initial="hidden" animate="visible" className="flex flex-col">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold text-on-surface">Event History</h2>
+                  <button 
+                    onClick={() => setIsEventModalOpen(true)}
+                    className="text-sm font-bold text-primary hover:text-primary/80 transition-colors"
+                  >
+                    View All
+                  </button>
+                </div>
+                  <div className="space-y-4 flex-1">
+                    {displayedEvents.map((event, j) => (
+                      <motion.div 
+                        key={j} 
+                        whileHover={{ scale: 1.01, y: -2 }}
+                        className="flex items-center justify-between p-5 rounded-2xl glass-card transition-all cursor-pointer"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary shrink-0">
+                            <Calendar className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <div className="font-bold text-on-surface">{event.title}</div>
+                            <div className="text-sm text-on-surface-variant flex items-center gap-2 mt-1">
+                              <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />{event.date}</span>
+                              <span className="w-1 h-1 rounded-full bg-surface-container-highest hidden sm:block"></span>
+                              <span className="flex items-center gap-1.5 hidden sm:flex"><MapPin className="w-3.5 h-3.5" />{event.location}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <button 
+                          onClick={() => handleDownloadCertificate(event.title)}
+                          className="px-3 py-2 text-primary font-bold hover:bg-surface-container-highest rounded-lg transition-colors flex items-center shrink-0"
+                          title="Download Certificate"
+                        >
+                          <Download className="w-5 h-5" />
+                        </button>
+                      </motion.div>
+                    ))}
+                  </div>
+                </motion.section>
+
+                {/* Certification History */}
+                <motion.section variants={itemVariants} initial="hidden" animate="visible" className="flex flex-col">
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-xl font-bold text-on-surface">Certification History</h2>
+                    <button 
+                      onClick={() => setIsCertModalOpen(true)}
+                      className="text-sm font-bold text-primary hover:text-primary/80 transition-colors"
                     >
-                      <Download className="w-4 h-4" />
-                      Certificate
+                      View All
                     </button>
                   </div>
-                ))}
-              </div>
-            </motion.section>
+                  <div className="space-y-4 flex-1">
+                    {certificationHistory.map((cert) => (
+                      <motion.div 
+                        key={cert.id} 
+                        whileHover={{ scale: 1.01, y: -2 }}
+                        className="flex items-center justify-between p-5 rounded-2xl glass-card transition-all cursor-pointer"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary shrink-0">
+                            <Award className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <div className="font-bold text-on-surface">{cert.name}</div>
+                            <div className="text-sm text-on-surface-variant flex items-center gap-2 mt-1">
+                              <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />Applied on {cert.date}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className={`px-2.5 py-1 flex items-center gap-1.5 text-xs font-bold rounded-full border ${
+                            cert.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-200' : 
+                            cert.status === 'Failed' ? 'bg-red-50 text-red-700 border-red-200' :
+                            'bg-amber-50 text-amber-700 border-amber-200'
+                          }`}>
+                            {cert.status === 'Approved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : cert.status === 'Failed' ? <X className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
+                            <span className="hidden sm:inline">{cert.status}</span>
+                          </div>
+                          {cert.status === 'Approved' && cert.certUrl && (
+                            <button className="px-3 py-2 text-primary font-bold hover:bg-surface-container-highest rounded-lg transition-colors flex items-center" title="Download Certificate">
+                              <Download className="w-5 h-5" />
+                            </button>
+                          )}
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                </motion.section>
+            </div>
           </div>
         </main>
       </div>
 
-      {/* --- MODAL TRANSAKSI KESELURUHAN --- */}
+      {/* Pop-up Modal for All Transactions */}
       <AnimatePresence>
         {isTxModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -238,30 +334,30 @@ export default function MemberDashboard() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl p-6 md:p-8 w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+              className="relative bg-surface border border-surface-container-highest rounded-3xl p-6 md:p-8 w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
             >
               <div className="flex items-center justify-between mb-6 shrink-0">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">All Transactions</h2>
+                <h2 className="text-2xl font-bold text-on-surface">All Transactions</h2>
                 <button 
                   onClick={() => setIsTxModalOpen(false)} 
-                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl text-gray-500 transition-colors"
+                  className="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant transition-colors"
                 >
                   <X className="w-6 h-6" />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2">
-                {recentTransactions.map((tx, i) => (
-                  <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 hover:border-blue-200 dark:hover:border-blue-900/50 transition-colors group gap-4">
-                    <div className="flex items-start sm:items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-gray-200 dark:bg-gray-700 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 flex items-center justify-center text-gray-600 dark:text-gray-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mt-0.5 sm:mt-0 shrink-0">
+                {allTransactions.map((tx, i) => (
+                  <div key={i} className="flex items-center justify-between p-4 rounded-xl bg-surface-container-low border border-surface-container-highest">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary">
                         <Clock className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{tx.title}</div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">{tx.date}</div>
+                        <div className="font-bold text-on-surface">{tx.title}</div>
+                        <div className="text-sm text-on-surface-variant">{tx.date}</div>
                       </div>
                     </div>
-                    <div className={`font-bold shrink-0 ${tx.positive ? 'text-green-600' : 'text-gray-900 dark:text-white'}`}>
+                    <div className={`font-bold ${tx.positive ? 'text-primary' : 'text-on-surface'}`}>
                       {tx.amount}
                     </div>
                   </div>
@@ -272,7 +368,7 @@ export default function MemberDashboard() {
         )}
       </AnimatePresence>
 
-      {/* --- MODAL EVENT KESELURUHAN --- */}
+      {/* Pop-up Modal for All Events */}
       <AnimatePresence>
         {isEventModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -287,39 +383,102 @@ export default function MemberDashboard() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl p-6 md:p-8 w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+              className="relative bg-surface border border-surface-container-highest rounded-3xl p-6 md:p-8 w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
             >
               <div className="flex items-center justify-between mb-6 shrink-0">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Complete Event History</h2>
+                <h2 className="text-2xl font-bold text-on-surface">Complete Event History</h2>
                 <button 
                   onClick={() => setIsEventModalOpen(false)} 
-                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl text-gray-500 transition-colors"
+                  className="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant transition-colors"
                 >
                   <X className="w-6 h-6" />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2">
-                {eventHistory.map((event, j) => (
-                  <div key={j} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 hover:border-blue-200 dark:hover:border-blue-900/50 transition-colors group gap-4">
-                    <div className="flex items-start sm:items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-gray-200 dark:bg-gray-700 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 flex items-center justify-center text-gray-600 dark:text-gray-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mt-0.5 sm:mt-0 shrink-0">
+                {allEvents.map((event, j) => (
+                  <div key={j} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-surface-container-low border border-surface-container-highest gap-4">
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 mt-0.5">
                         <Award className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{event.title}</div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-2 mt-1">
+                        <div className="font-bold text-on-surface">{event.title}</div>
+                        <div className="text-sm text-on-surface-variant flex items-center gap-2 mt-1">
                           <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />{event.date}</span>
-                          <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600 hidden sm:block"></span>
+                          <span className="w-1 h-1 rounded-full bg-surface-container-highest hidden sm:block"></span>
                           <span className="flex items-center gap-1.5 hidden sm:flex"><MapPin className="w-3.5 h-3.5" />{event.location}</span>
                         </div>
                       </div>
                     </div>
                     <button 
                       onClick={() => handleDownloadCertificate(event.title)}
-                      className="w-full sm:w-auto px-4 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-bold rounded-lg group-hover:bg-blue-50 group-hover:border-blue-200 group-hover:text-blue-600 dark:group-hover:bg-blue-900/30 dark:group-hover:text-blue-400 transition-all flex items-center justify-center gap-2 text-sm shrink-0"
+                      className="w-full sm:w-auto px-4 py-2 bg-surface border border-surface-container-highest text-primary font-bold rounded-lg hover:bg-primary/5 hover:border-primary/30 transition-all flex items-center justify-center gap-2 text-sm shrink-0"
                     >
                       <Download className="w-4 h-4" /> Certificate
                     </button>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Pop-up Modal for All Certifications */}
+      <AnimatePresence>
+        {isCertModalOpen && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              onClick={() => setIsCertModalOpen(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative bg-surface border border-surface-container-highest rounded-3xl p-6 md:p-8 w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+            >
+              <div className="flex items-center justify-between mb-6 shrink-0">
+                <h2 className="text-2xl font-bold text-on-surface">Complete Certification History</h2>
+                <button 
+                  onClick={() => setIsCertModalOpen(false)} 
+                  className="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant transition-colors"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2">
+                {certificationHistory.map((cert) => (
+                  <div key={cert.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-surface-container-low border border-surface-container-highest gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary shrink-0">
+                        <Award className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-on-surface">{cert.name}</div>
+                        <div className="text-sm text-on-surface-variant flex items-center gap-2 mt-1">
+                          <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />Applied on {cert.date}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className={`px-2.5 py-1 flex items-center gap-1.5 text-xs font-bold rounded-full border ${
+                        cert.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-200' : 
+                        cert.status === 'Failed' ? 'bg-red-50 text-red-700 border-red-200' :
+                        'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}>
+                        {cert.status === 'Approved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : cert.status === 'Failed' ? <X className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
+                        <span className="hidden sm:inline">{cert.status}</span>
+                      </div>
+                      {cert.status === 'Approved' && cert.certUrl && (
+                        <button className="px-3 py-2 text-primary font-bold hover:bg-surface-container-highest rounded-lg transition-colors flex items-center" title="Download Certificate">
+                          <Download className="w-5 h-5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
