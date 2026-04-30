@@ -1,7 +1,12 @@
 node_modules/
+venv/
+venv_old/
 build/
 dist/
 coverage/
+__pycache__/
+*.py[cod]
+db.sqlite3
 .DS_Store
 *.log
 .env*

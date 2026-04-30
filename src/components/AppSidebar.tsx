@@ -38,8 +38,8 @@ export default function AppSidebar() {
     { icon: Award, label: 'Certifications', path: '/manage-certifications' },
     { icon: Users, label: 'Membership', path: '/membership' },
     { icon: CreditCard, label: 'Membership Plan', path: '/membership-plan' },
-    { icon: FileText, label: 'Reports', path: '/report' },
-  ];
+    { icon: FileText, label: 'Reports', path: '/report', adminOnly: true },
+  ].filter((item) => !item.adminOnly || user?.isStaff);
 
   const initials = user?.fullName
     ?.split(' ')

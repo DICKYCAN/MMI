@@ -51,6 +51,7 @@ def serialize_user(user):
         'institution': user.institution or '',
         'address': user.address or '',
         'joinedAt': user.date_joined.isoformat(),
+        'isStaff': user.is_staff,
         'membership': serialize_membership(user),
     }
 

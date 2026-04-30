@@ -15,6 +15,7 @@ export interface AuthUser {
   institution: string;
   address: string;
   joinedAt: string;
+  isStaff: boolean;
   membership: MembershipSummary | null;
 }
 

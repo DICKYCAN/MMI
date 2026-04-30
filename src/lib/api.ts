@@ -98,6 +98,54 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
+export async function apiDownload(
+  path: string,
+  options: Omit<RequestInit, 'body'> & { body?: JsonBody } = {},
+) {
+  const method = (options.method ?? 'GET').toUpperCase();
+  const headers = new Headers(options.headers ?? {});
+  let body: BodyInit | undefined;
+
+  if (options.body !== undefined && options.body !== null) {
+    if (isBodyInit(options.body)) {
+      body = options.body;
+    } else {
+      headers.set('Content-Type', 'application/json');
+      body = JSON.stringify(options.body);
+    }
+  }
+
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    await ensureCsrfCookie();
+    const csrfToken = getCookie('csrftoken');
+    if (csrfToken) {
+      headers.set('X-CSRFToken', csrfToken);
+    }
+  }
+
+  const response = await fetch(buildApiUrl(path), {
+    ...options,
+    method,
+    body,
+    headers,
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type') ?? '';
+    const payload = contentType.includes('application/json') ? await response.json() : null;
+    throw new ApiError(
+      response.status,
+      payload?.message ?? 'Terjadi kesalahan saat mengunduh file.',
+      payload?.errors ?? {},
+    );
+  }
+
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const filename = disposition.match(/filename="?([^"]+)"?/i)?.[1] ?? 'download.xlsx';
+  return { blob: await response.blob(), filename };
+}
+
 export function getApiErrorMessage(error: unknown) {
   if (error instanceof ApiError) {
     const firstFieldError = Object.values(error.errors)[0]?.[0];
