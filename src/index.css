@@ -1,0 +1,103 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  
+  /* Deep Navy Blue Primary */
+  --color-primary: #0A192F;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #112240;
+  --color-on-primary-container: #E6F1FF;
+  --color-primary-fixed: #D0E3FF;
+  --color-on-primary-fixed: #001A40;
+  --color-primary-fixed-dim: #A6C8FF;
+  --color-on-primary-fixed-variant: #002B66;
+  --color-inverse-primary: #8AB4F8;
+  
+  /* Soft Cream & Gold Secondary (Luxury accent) */
+  --color-secondary: #C5A880;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #F3EBE1;
+  --color-on-secondary-container: #4A3C2A;
+  --color-secondary-fixed: #F9F2E8;
+  --color-on-secondary-fixed: #2C2114;
+  --color-secondary-fixed-dim: #DBC4A6;
+  --color-on-secondary-fixed-variant: #5B4B36;
+
+  /* Subtle Warm Gray / Silver Tertiary */
+  --color-tertiary: #8C99A6;
+  --color-on-tertiary: #FFFFFF;
+  --color-tertiary-container: #E8EEF2;
+  --color-on-tertiary-container: #1D2A35;
+  --color-tertiary-fixed: #DCE4EA;
+  --color-on-tertiary-fixed: #162029;
+  --color-tertiary-fixed-dim: #A5B4C2;
+  --color-on-tertiary-fixed-variant: #2A3947;
+
+  /* Surface & Background (Light cream and pure white) */
+  --color-background: #FAF8F5; /* Light creamy background */
+  --color-on-background: #0A192F;
+  
+  --color-surface: #FAF8F5; /* Matches background */
+  --color-on-surface: #0A192F; /* Navy text on cream */
+  --color-on-surface-variant: #52637A; /* Slate/navy variant */
+  
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #FFFFFF; /* Pure white for lifted elements/cards */
+  --color-surface-container: #F4EFE6; /* Slightly deeper cream for hovering/borders */
+  --color-surface-container-high: #EAE2D5;
+  --color-surface-container-highest: #DFD5C5; /* Deeper accent border */
+  
+  --color-surface-bright: #FFFFFF;
+  --color-surface-dim: #E3DCD2;
+  --color-inverse-surface: #0A192F; /* Inverted is Navy */
+  --color-inverse-on-surface: #FAF8F5;
+  --color-surface-tint: #0A192F;
+
+  /* Outlines */
+  --color-outline: #A9B5C2;
+  --color-outline-variant: #D1D9E0;
+
+  /* Error */
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #410002;
+
+  /* Custom Gold Accent (Luxury) */
+  --color-gold-accent: #C5A880;
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-on-surface font-sans antialiased;
+  }
+}
+
+@layer utilities {
+  .signature-gradient {
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-container) 100%);
+  }
+  .ambient-shadow {
+    box-shadow: 0 20px 40px -10px rgba(10, 25, 47, 0.06), 0 1px 3px rgba(10, 25, 47, 0.02);
+  }
+  .glass-card {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 32px -4px rgba(10, 25, 47, 0.04);
+  }
+  .organic-blob {
+    animation: float 20s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+}
+
+@keyframes float {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  33% { transform: translate(30px, -40px) scale(1.05) rotate(2deg); }
+  66% { transform: translate(-20px, 30px) scale(0.95) rotate(-2deg); }
+  100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+}
