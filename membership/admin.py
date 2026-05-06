@@ -12,4 +12,7 @@ class MembershipAdmin(admin.ModelAdmin):
     list_display = ('id_user', 'id_plan', 'status', 'start_date', 'expiry_date')
     search_fields = ('id_user__email', 'id_user__full_name', 'id_plan__plan_name')
     list_filter = ('status', 'id_plan')
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/main

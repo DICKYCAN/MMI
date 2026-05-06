@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Create your models here.
 from django.db import models
 from django.conf import settings
@@ -32,3 +33,8 @@ class Registration(models.Model):
     
 
 
+=======
+from django.db import models
+
+# Create your models here.
+>>>>>>> origin/main

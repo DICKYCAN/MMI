@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
+<<<<<<< HEAD
+=======
+  Castle,
+>>>>>>> origin/main
   LayoutDashboard,
   UserCircle,
   Calendar,
@@ -15,7 +19,10 @@ import {
   Award
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+<<<<<<< HEAD
 import mmiLogo from '../assets/mmi-logo.png';
+=======
+>>>>>>> origin/main
 
 import { useAuth } from '../context/AuthContext';
 
@@ -62,7 +69,13 @@ export default function AppSidebar() {
     <>
       <div className="md:hidden fixed top-0 w-full bg-surface/80 backdrop-blur-md border-b border-surface-container-highest flex items-center justify-between p-4 z-40 h-16 shadow-sm">
         <Link to="/" className="flex items-center gap-2">
+<<<<<<< HEAD
           <img src={mmiLogo} alt="MMI Logo" className="w-8 h-8 object-contain shrink-0" />
+=======
+          <div className="w-8 h-8 signature-gradient rounded flex items-center justify-center shrink-0">
+            <Castle className="text-white w-5 h-5" strokeWidth={2.5} />
+          </div>
+>>>>>>> origin/main
           <span className="text-xl font-extrabold tracking-tighter text-primary">MMI</span>
         </Link>
         <button
@@ -101,7 +114,13 @@ export default function AppSidebar() {
 
         <div className={`p-6 border-b border-surface-container-highest flex items-center h-16 md:h-auto transition-all duration-300 ${isCollapsed ? 'md:justify-center md:px-0' : ''}`}>
           <Link to="/" className="flex items-center gap-3 overflow-hidden">
+<<<<<<< HEAD
             <img src={mmiLogo} alt="MMI Logo" className="w-10 h-10 object-contain shrink-0" />
+=======
+            <div className="w-10 h-10 signature-gradient rounded-lg flex items-center justify-center shrink-0">
+              <Castle className="text-white w-6 h-6" strokeWidth={2.5} />
+            </div>
+>>>>>>> origin/main
             <span className={`text-2xl font-extrabold tracking-tighter text-primary transition-all duration-300 overflow-hidden whitespace-nowrap ${isCollapsed ? 'md:max-w-0 md:opacity-0' : 'max-w-[100px] opacity-100'}`}>
               MMI
             </span>

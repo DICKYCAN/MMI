@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import mmiLogo from '../assets/mmi-logo.png';
+=======
+import { Castle } from 'lucide-react';
+>>>>>>> origin/main
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import PageTransition from '../components/PageTransition';
@@ -67,7 +71,13 @@ export default function Login() {
             {/* Logo & Header */}
             <header className="mb-12">
               <Link to="/" className="flex items-center gap-3 mb-10 w-fit group">
+<<<<<<< HEAD
                 <img src={mmiLogo} alt="MMI Logo" className="w-10 h-10 object-contain group-hover:scale-105 transition-transform" />
+=======
+                <div className="w-10 h-10 signature-gradient rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Castle className="text-white w-6 h-6" strokeWidth={2.5} />
+                </div>
+>>>>>>> origin/main
                 <span className="text-2xl font-extrabold tracking-tighter text-primary">MMI</span>
               </Link>
               <h2 className="text-4xl font-bold text-on-surface tracking-tight mb-2">Welcome Back</h2>

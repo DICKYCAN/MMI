@@ -62,7 +62,11 @@ export default function AuthRegister() {
           <header className="mb-10 text-center flex flex-col items-center">
             <h2 className="text-3xl font-bold text-on-surface tracking-tight mb-2">Make Account</h2>
             <p className="text-on-surface-variant font-medium text-sm">
+<<<<<<< HEAD
               Buat akun untuk akses portal MMI
+=======
+              Create an account to join the elite heritage
+>>>>>>> origin/main
             </p>
           </header>
 
@@ -107,7 +111,11 @@ export default function AuthRegister() {
 
             <div className="space-y-2 group">
               <label htmlFor="phoneNumber" className="text-xs font-bold uppercase tracking-[0.05em] text-secondary group-focus-within:text-primary transition-colors">
+<<<<<<< HEAD
                 Nomor Telepon
+=======
+                Phone Number
+>>>>>>> origin/main
               </label>
               <input
                 type="tel"
@@ -122,42 +130,66 @@ export default function AuthRegister() {
 
             <div className="space-y-2 group">
               <label htmlFor="institution" className="text-xs font-bold uppercase tracking-[0.05em] text-secondary group-focus-within:text-primary transition-colors">
+<<<<<<< HEAD
                 Institusi
+=======
+                Institution
+>>>>>>> origin/main
               </label>
               <input
                 type="text"
                 id="institution"
                 value={institution}
                 onChange={(event) => setInstitution(event.target.value)}
+<<<<<<< HEAD
                 placeholder="PT. Pertamina"
+=======
+                placeholder="Heritage Museum"
+>>>>>>> origin/main
                 className="w-full px-4 py-3.5 bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant/50 outline-none hover:bg-surface-container-highest/50"
               />
             </div>
 
             <div className="space-y-2 group">
               <label htmlFor="address" className="text-xs font-bold uppercase tracking-[0.05em] text-secondary group-focus-within:text-primary transition-colors">
+<<<<<<< HEAD
                 Alamat
+=======
+                Address
+>>>>>>> origin/main
               </label>
               <input
                 type="text"
                 id="address"
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
+<<<<<<< HEAD
                 placeholder="Jl. Veteran"
+=======
+                placeholder="123 Archive Street"
+>>>>>>> origin/main
                 className="w-full px-4 py-3.5 bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant/50 outline-none hover:bg-surface-container-highest/50"
               />
             </div>
 
             <div className="space-y-2 group">
               <label htmlFor="email" className="text-xs font-bold uppercase tracking-[0.05em] text-secondary group-focus-within:text-primary transition-colors">
+<<<<<<< HEAD
                 Alamat Email
+=======
+                Email Address
+>>>>>>> origin/main
               </label>
               <input
                 type="email"
                 id="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
+<<<<<<< HEAD
                 placeholder="nama@gmail.com"
+=======
+                placeholder="name@heritage.com"
+>>>>>>> origin/main
                 className="w-full px-4 py-3.5 bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant/50 outline-none hover:bg-surface-container-highest/50"
                 autoComplete="email"
                 required
@@ -215,7 +247,11 @@ export default function AuthRegister() {
               disabled={isSubmitting}
               className="w-full py-4 mt-4 signature-gradient text-white font-bold rounded-xl ambient-shadow active:scale-[0.98] transition-transform hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
             >
+<<<<<<< HEAD
               {isSubmitting ? 'Membuat akun...' : 'Submit Resistration'}
+=======
+              {isSubmitting ? 'Membuat akun...' : 'Submit Application'}
+>>>>>>> origin/main
             </button>
           </form>
 

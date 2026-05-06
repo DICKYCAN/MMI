@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from .models import Event, Registration
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -216,3 +217,8 @@ def my_events(request):
     ]
 
     return JsonResponse(data, safe=False)
+=======
+from django.shortcuts import render
+
+# Create your views here.
+>>>>>>> origin/main

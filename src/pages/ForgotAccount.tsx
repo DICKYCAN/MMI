@@ -1,6 +1,10 @@
 import { FormEvent, useState } from 'react';
+<<<<<<< HEAD
 import { KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import mmiLogo from '../assets/mmi-logo.png';
+=======
+import { Castle, KeyRound, Mail, ShieldCheck } from 'lucide-react';
+>>>>>>> origin/main
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 
@@ -124,7 +128,13 @@ export default function ForgotAccount() {
           >
             <header className="mb-10">
               <Link to="/" className="flex items-center gap-3 mb-8 w-fit group">
+<<<<<<< HEAD
                 <img src={mmiLogo} alt="MMI Logo" className="w-10 h-10 object-contain group-hover:scale-105 transition-transform" />
+=======
+                <div className="w-10 h-10 signature-gradient rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Castle className="text-white w-6 h-6" strokeWidth={2.5} />
+                </div>
+>>>>>>> origin/main
                 <span className="text-2xl font-extrabold tracking-tighter text-primary">MMI</span>
               </Link>
 

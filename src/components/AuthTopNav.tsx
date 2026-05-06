@@ -1,5 +1,9 @@
+<<<<<<< HEAD
 import { Menu, X } from 'lucide-react';
 import mmiLogo from '../assets/mmi-logo.png';
+=======
+import { Castle, Menu, X } from 'lucide-react';
+>>>>>>> origin/main
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 
@@ -17,7 +21,10 @@ export default function AuthTopNav() {
 
   const navLinks = [
     { name: 'Home', path: '/' },
+<<<<<<< HEAD
     { name: 'Tentang Kami', path: '/about' },
+=======
+>>>>>>> origin/main
     { name: 'Membership', path: '/#membership' },
     { name: 'Events', path: '/events' },
     { name: 'Certification', path: '/certification' },
@@ -43,7 +50,13 @@ export default function AuthTopNav() {
   return (
     <nav className="w-full px-6 py-4 flex items-center justify-between bg-surface/80 backdrop-blur-md fixed top-0 z-50 border-b border-surface-container-highest">
       <Link to="/" className="flex items-center gap-3">
+<<<<<<< HEAD
         <img src={mmiLogo} alt="MMI Logo" className="w-8 h-8 object-contain" />
+=======
+        <div className="w-8 h-8 signature-gradient rounded-lg flex items-center justify-center">
+          <Castle className="text-white w-4 h-4" strokeWidth={2.5} />
+        </div>
+>>>>>>> origin/main
         <span className="text-xl font-extrabold tracking-tighter text-primary">MMI</span>
       </Link>
 
@@ -119,7 +132,13 @@ export default function AuthTopNav() {
       >
         <div className="p-4 border-b border-surface-container-highest flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2">
+<<<<<<< HEAD
             <img src={mmiLogo} alt="MMI Logo" className="w-8 h-8 object-contain shrink-0" />
+=======
+            <div className="w-8 h-8 signature-gradient rounded flex items-center justify-center shrink-0">
+              <Castle className="text-white w-5 h-5" strokeWidth={2.5} />
+            </div>
+>>>>>>> origin/main
             <span className="text-xl font-extrabold tracking-tighter text-primary">MMI</span>
           </Link>
           <button

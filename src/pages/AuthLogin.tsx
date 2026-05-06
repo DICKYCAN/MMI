@@ -1,12 +1,20 @@
 import { FormEvent, useState } from 'react';
+<<<<<<< HEAD
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import mmiLogo from '../assets/mmi-logo.png';
+=======
+import { Castle } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+>>>>>>> origin/main
 import { motion } from 'motion/react';
 
 import PageTransition from '../components/PageTransition';
 import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage } from '../lib/api';
+<<<<<<< HEAD
 import imglogin from '../assets/login.png'
+=======
+>>>>>>> origin/main
 
 export default function AuthLogin() {
   const navigate = useNavigate();
@@ -53,11 +61,20 @@ export default function AuthLogin() {
               className="mb-8"
             >
               <span className="text-gold-accent text-sm font-bold tracking-[0.2em] uppercase mb-4 block">
+<<<<<<< HEAD
               </span>
               <h1 className="text-5xl lg:text-7xl font-extrabold text-white tracking-tighter leading-[0.9] mb-6">
                 Masyarakat Metrologi
                 <br />
                 Indonesia.
+=======
+                Elite Heritage
+              </span>
+              <h1 className="text-5xl lg:text-7xl font-extrabold text-white tracking-tighter leading-[0.9] mb-6">
+                The Modern
+                <br />
+                Archivist.
+>>>>>>> origin/main
               </h1>
             </motion.div>
 
@@ -68,7 +85,11 @@ export default function AuthLogin() {
               className="relative aspect-[4/5] w-full rounded-xl overflow-hidden shadow-2xl"
             >
               <img
+<<<<<<< HEAD
                 src={imglogin}
+=======
+                src="https://picsum.photos/seed/marble/800/1000"
+>>>>>>> origin/main
                 alt="Abstract marble architecture"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
@@ -82,7 +103,11 @@ export default function AuthLogin() {
               transition={{ duration: 0.8, delay: 0.8 }}
               className="mt-8 text-on-primary-container text-lg leading-relaxed font-light"
             >
+<<<<<<< HEAD
               Platform kegiatan dan sertifikasi MMI.
+=======
+              Preserving the past, engineering the future. Welcome to the exclusive digital gallery of MMI.
+>>>>>>> origin/main
             </motion.p>
           </div>
         </section>
@@ -96,11 +121,21 @@ export default function AuthLogin() {
           >
             <header className="mb-12">
               <Link to="/" className="flex items-center gap-3 mb-10 w-fit group">
+<<<<<<< HEAD
                 <img src={mmiLogo} alt="MMI Logo" className="w-10 h-10 object-contain group-hover:scale-105 transition-transform" />
                 <span className="text-2xl font-extrabold tracking-tighter text-primary">MMI</span>
               </Link>
               <h2 className="text-4xl font-bold text-on-surface tracking-tight mb-2">Welcome Back</h2>
               <p className="text-on-surface-variant font-medium">Akses portal MMI</p>
+=======
+                <div className="w-10 h-10 signature-gradient rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Castle className="text-white w-6 h-6" strokeWidth={2.5} />
+                </div>
+                <span className="text-2xl font-extrabold tracking-tighter text-primary">MMI</span>
+              </Link>
+              <h2 className="text-4xl font-bold text-on-surface tracking-tight mb-2">Welcome Back</h2>
+              <p className="text-on-surface-variant font-medium">Access your elite heritage portal</p>
+>>>>>>> origin/main
             </header>
 
             <form className="space-y-6" onSubmit={handleSubmit}>
@@ -119,7 +154,11 @@ export default function AuthLogin() {
                   id="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
+<<<<<<< HEAD
                   placeholder="nama@gmail.com"
+=======
+                  placeholder="name@heritage.com"
+>>>>>>> origin/main
                   className="w-full px-4 py-4 bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant/50 outline-none hover:bg-surface-container-highest/50"
                   autoComplete="email"
                   required

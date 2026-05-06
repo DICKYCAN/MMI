@@ -3,7 +3,10 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/main
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
@@ -14,8 +17,11 @@ export default defineConfig(({mode}) => {
       },
     },
     server: {
+<<<<<<< HEAD
       port: 5173,
       strictPort: true,
+=======
+>>>>>>> origin/main
       hmr: process.env.DISABLE_HMR !== 'true',
       proxy: {
         '/api': {
