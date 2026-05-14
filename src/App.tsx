@@ -28,6 +28,7 @@ const Report = lazy(() => import('./pages/Report'));
 const MembershipPlan = lazy(() => import('./pages/MembershipPlan'));
 const Certification = lazy(() => import('./pages/Certification'));
 const CertificationApply = lazy(() => import('./pages/CertificationApply'));
+const CertificationPayment = lazy(() => import('./pages/CertificationPayment'));
 const ManageCertifications = lazy(() => import('./pages/ManageCertifications'));
 
 
@@ -63,6 +64,7 @@ function AnimatedRoutes() {
             <Route path="/membership-plan" element={<MembershipPlan/>} />
             <Route path="/report" element={<Report />} />
             <Route path="/certification/apply/:id" element={<CertificationApply />} />
+            <Route path="/payment/certification/:id" element={<CertificationPayment />} />
             <Route path="/manage-certifications" element={<ManageCertifications />} />
           </Route>
         </Routes>

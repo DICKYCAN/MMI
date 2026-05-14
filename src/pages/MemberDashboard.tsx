@@ -1,10 +1,35 @@
-import { Award, Calendar, CheckCircle2, Clock, Crown, Download, ExternalLink, MapPin, X } from 'lucide-react';
+import { AlertCircle, Award, Calendar, CheckCircle2, Clock, Crown, Download, ExternalLink, FileCheck, Info, MapPin, X, type LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence, Variants } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageTransition from '../components/PageTransition';
 import AppSidebar from '../components/AppSidebar';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../lib/api';
+
+interface CertificationRegistration {
+  id: string;
+  program: { id: string; title: string; cover_image: string; whatsapp_group_link?: string | null };
+  status: string;
+  tanggal_daftar: string;
+  catatan_admin?: string;
+  assessment_result_file?: string | null;
+  sertifikat?: {
+    nomor: string;
+    tanggal_terbit: string;
+    file: string | null;
+  } | null;
+}
+
+const CERT_STATUS: Record<string, { label: string; className: string; icon: LucideIcon }> = {
+  menunggu: { label: 'Menunggu Verifikasi', className: 'bg-amber-50 text-amber-700 border-amber-200', icon: Clock },
+  revisi: { label: 'Revisi Dokumen', className: 'bg-orange-50 text-orange-700 border-orange-200', icon: AlertCircle },
+  lulus_admin: { label: 'Lulus Administrasi', className: 'bg-blue-50 text-blue-700 border-blue-200', icon: CheckCircle2 },
+  kompeten: { label: 'Kompeten', className: 'bg-green-50 text-green-700 border-green-200', icon: CheckCircle2 },
+  belum_kompeten: { label: 'Belum Kompeten', className: 'bg-red-50 text-red-700 border-red-200', icon: X },
+  ditolak: { label: 'Ditolak', className: 'bg-slate-100 text-slate-700 border-slate-200', icon: X },
+  selesai: { label: 'Selesai', className: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: FileCheck },
+};
 
 export default function MemberDashboard() {
   const navigate = useNavigate();
@@ -25,21 +50,11 @@ export default function MemberDashboard() {
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
+  const [certDetail, setCertDetail] = useState<CertificationRegistration | null>(null);
 
   const itemVariants: Variants = {
     hidden: { opacity: 0, y: 20 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
-  };
-
-  const handleDownloadCertificate = (eventName: string) => {
-    const content = `CERTIFICATE OF ATTENDANCE\n\nThis certifies that the member successfully attended:\n\n${eventName}\n\nDate: ${new Date().toLocaleDateString()}`;
-    const encodedUri = encodeURI("data:text/plain;charset=utf-8," + content);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `${eventName.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase()}_certificate.txt`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   // Dummy transactions
@@ -66,12 +81,33 @@ export default function MemberDashboard() {
   const displayedEvents = allEvents.slice(0, 3);
   // ─────────────────────────────────────────────────────────────
 
-  const certificationHistory = [
-    { id: 'cert-1', name: 'Certified Governance Consultant', date: 'Apr 20, 2026', status: 'Approved', certUrl: '#' },
-    { id: 'cert-2', name: 'Wealth Preservation Specialist', date: 'Jan 15, 2025', status: 'Approved', certUrl: '#' },
-    { id: 'cert-3', name: 'Digital Vault Architect', date: 'May 10, 2026', status: 'Pending', certUrl: null },
-    { id: 'cert-4', name: 'Legacy Trust Administrator', date: 'Feb 28, 2026', status: 'Failed', certUrl: null }
-  ];
+  const [certificationHistory, setCertificationHistory] = useState<CertificationRegistration[]>([]);
+
+  useEffect(() => {
+    apiRequest<CertificationRegistration[]>('/api/certification/my/')
+      .then(data => setCertificationHistory(Array.isArray(data) ? data : []))
+      .catch(() => setCertificationHistory([]));
+  }, []);
+
+  const displayedCertifications = certificationHistory.slice(0, 3);
+
+  const getCertificationInfoMessage = (cert: CertificationRegistration) => {
+    if (cert.catatan_admin?.trim()) return cert.catatan_admin;
+    if (cert.status === 'revisi') return 'Admin belum menambahkan catatan revisi.';
+    if (cert.status === 'lulus_admin') {
+      return 'Selamat, berkas administrasi Anda sudah sesuai. Silakan bergabung ke grup WhatsApp untuk informasi selanjutnya. Pastikan nomor WhatsApp sesuai data pendaftaran dan tunggu persetujuan admin.';
+    }
+    if (cert.status === 'kompeten') return 'Selamat, Anda dinyatakan kompeten.';
+    if (cert.status === 'belum_kompeten') return 'Anda belum dinyatakan kompeten. Silakan lihat catatan dan hasil asesmen dari admin.';
+    if (cert.status === 'selesai') return 'Proses sertifikasi telah selesai.';
+    return 'Pendaftaran Anda sedang menunggu verifikasi admin.';
+  };
+
+  const openRevisionForm = (cert: CertificationRegistration, closeModal = false) => {
+    if (closeModal) setIsCertModalOpen(false);
+    setCertDetail(null);
+    navigate(`/certification/apply/${cert.program.id}?mode=revise&id=${cert.id}`);
+  };
 
   // Reusable event card row
   const EventRow = ({ event, onClick }: { event: any; onClick: () => void }) => (
@@ -99,6 +135,50 @@ export default function MemberDashboard() {
       </div>
     </motion.div>
   );
+
+  const CertificationRow = ({ cert, inModal = false }: { cert: CertificationRegistration; inModal?: boolean }) => {
+    const status = CERT_STATUS[cert.status] ?? CERT_STATUS.menunggu;
+    const StatusIcon = status.icon;
+    const content = (
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-4 min-w-0">
+          <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary shrink-0">
+            <Award className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="font-bold text-on-surface truncate">{cert.program.title}</div>
+            <div className="text-sm text-on-surface-variant flex items-center gap-2 mt-1">
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" />Daftar {new Date(cert.tanggal_daftar).toLocaleDateString('id-ID')}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={() => setCertDetail(cert)}
+            className="px-3 py-2 text-primary font-bold hover:bg-surface-container-highest rounded-lg transition-colors text-xs flex items-center gap-1.5"
+          >
+            <Info className="w-4 h-4" /> Detail
+          </button>
+          <div className={`px-2.5 py-1 flex items-center gap-1.5 text-xs font-bold rounded-full border ${status.className}`}>
+            <StatusIcon className="w-3.5 h-3.5" />
+            <span>{status.label}</span>
+          </div>
+        </div>
+      </div>
+    );
+
+    return inModal ? (
+      <div className="p-4 rounded-xl bg-surface-container-low border border-surface-container-highest">
+        {content}
+      </div>
+    ) : (
+      <motion.div whileHover={{ scale: 1.01, y: -2 }} className="p-5 rounded-2xl glass-card transition-all">
+        {content}
+      </motion.div>
+    );
+  };
 
   return (
     <PageTransition>
@@ -218,35 +298,12 @@ export default function MemberDashboard() {
                   <button onClick={() => setIsCertModalOpen(true)} className="text-sm font-bold text-primary hover:text-primary/80 transition-colors">View All</button>
                 </div>
                 <div className="space-y-4 flex-1">
-                  {certificationHistory.map((cert) => (
-                    <motion.div key={cert.id} whileHover={{ scale: 1.01, y: -2 }} className="flex items-center justify-between p-5 rounded-2xl glass-card transition-all cursor-pointer">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary shrink-0">
-                          <Award className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <div className="font-bold text-on-surface">{cert.name}</div>
-                          <div className="text-sm text-on-surface-variant flex items-center gap-2 mt-1">
-                            <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />Applied on {cert.date}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className={`px-2.5 py-1 flex items-center gap-1.5 text-xs font-bold rounded-full border ${
-                          cert.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-200' :
-                          cert.status === 'Failed' ? 'bg-red-50 text-red-700 border-red-200' :
-                          'bg-amber-50 text-amber-700 border-amber-200'
-                        }`}>
-                          {cert.status === 'Approved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : cert.status === 'Failed' ? <X className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
-                          <span className="hidden sm:inline">{cert.status}</span>
-                        </div>
-                        {cert.status === 'Approved' && cert.certUrl && (
-                          <button className="px-3 py-2 text-primary font-bold hover:bg-surface-container-highest rounded-lg transition-colors flex items-center" title="Download Certificate">
-                            <Download className="w-5 h-5" />
-                          </button>
-                        )}
-                      </div>
-                    </motion.div>
+                  {displayedCertifications.length === 0 ? (
+                    <div className="p-8 text-center text-on-surface-variant rounded-2xl glass-card">
+                      Belum ada pendaftaran sertifikasi.
+                    </div>
+                  ) : displayedCertifications.map((cert) => (
+                    <CertificationRow key={cert.id} cert={cert} />
                   ))}
                 </div>
               </motion.section>
@@ -396,6 +453,114 @@ export default function MemberDashboard() {
 
       {/* ── Modal Certifications ── */}
       <AnimatePresence>
+        {certDetail && (() => {
+          const status = CERT_STATUS[certDetail.status] ?? CERT_STATUS.menunggu;
+          const DetailStatusIcon = status.icon;
+          const needsAssessmentInfo = ['kompeten', 'belum_kompeten', 'selesai'].includes(certDetail.status);
+          const needsCertificateInfo = ['kompeten', 'selesai'].includes(certDetail.status);
+          const showWhatsapp = certDetail.status === 'lulus_admin' && certDetail.program.whatsapp_group_link;
+
+          return (
+            <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+                onClick={() => setCertDetail(null)}
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                className="relative bg-surface border border-surface-container-highest rounded-3xl p-6 md:p-8 w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl"
+              >
+                <div className="flex items-start justify-between mb-6">
+                  <div>
+                    <h2 className="text-2xl font-bold text-on-surface">Detail Sertifikasi</h2>
+                    <p className="text-sm text-on-surface-variant mt-1">{certDetail.program.title}</p>
+                  </div>
+                  <button onClick={() => setCertDetail(null)} className="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant transition-colors">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold ${status.className}`}>
+                    <DetailStatusIcon className="w-3.5 h-3.5" /> {status.label}
+                  </div>
+
+                  <div className="space-y-2 text-sm text-on-surface-variant">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-primary shrink-0" />
+                      <span>Didaftarkan pada {new Date(certDetail.tanggal_daftar).toLocaleDateString('id-ID')}</span>
+                    </div>
+                    {certDetail.sertifikat?.nomor && (
+                      <div className="flex items-center gap-2">
+                        <FileCheck className="w-4 h-4 text-primary shrink-0" />
+                        <span>No. Sertifikat: <span className="font-mono font-bold text-on-surface">{certDetail.sertifikat.nomor}</span></span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="border-t border-surface-container-highest pt-4">
+                    <p className="text-xs font-bold uppercase tracking-widest text-primary mb-2">Informasi Admin</p>
+                    <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-wrap">
+                      {getCertificationInfoMessage(certDetail)}
+                    </p>
+                  </div>
+
+                  {certDetail.status === 'revisi' && (
+                    <button
+                      onClick={() => openRevisionForm(certDetail, isCertModalOpen)}
+                      className="w-full py-3 flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl hover:brightness-110 transition-all"
+                    >
+                      <AlertCircle className="w-4 h-4" /> Revisi Dokumen
+                    </button>
+                  )}
+
+                  {showWhatsapp && (
+                    <button
+                      onClick={() => certDetail.program.whatsapp_group_link && window.open(certDetail.program.whatsapp_group_link, '_blank', 'noopener,noreferrer')}
+                      className="w-full py-3 flex items-center justify-center gap-2 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all"
+                    >
+                      <ExternalLink className="w-4 h-4" /> Buka Grup WhatsApp
+                    </button>
+                  )}
+
+                  {needsAssessmentInfo && (
+                    <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest">
+                      <p className="text-xs font-bold uppercase tracking-widest text-primary mb-3">Hasil Ujian/Asesmen</p>
+                      {certDetail.assessment_result_file ? (
+                        <a href={certDetail.assessment_result_file} target="_blank" rel="noopener noreferrer" className="w-full py-2.5 flex items-center justify-center gap-2 bg-primary/10 text-primary font-bold rounded-xl hover:bg-primary/20 transition-all">
+                          <ExternalLink className="w-4 h-4" /> Lihat Hasil Ujian/Asesmen
+                        </a>
+                      ) : (
+                        <p className="text-sm text-on-surface-variant italic">File hasil ujian/asesmen belum tersedia.</p>
+                      )}
+                    </div>
+                  )}
+
+                  {needsCertificateInfo && (
+                    <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest">
+                      <p className="text-xs font-bold uppercase tracking-widest text-primary mb-3">Sertifikat</p>
+                      {certDetail.sertifikat?.file ? (
+                        <a href={certDetail.sertifikat.file} target="_blank" rel="noopener noreferrer" className="w-full py-2.5 flex items-center justify-center gap-2 bg-surface-container-highest text-on-surface font-bold rounded-xl hover:brightness-95 transition-all border border-surface-container-highest">
+                          <Download className="w-4 h-4" /> Lihat Sertifikat
+                        </a>
+                      ) : (
+                        <p className="text-sm text-on-surface-variant italic">Sertifikat belum tersedia.</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            </div>
+          );
+        })()}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {isCertModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setIsCertModalOpen(false)} />
@@ -405,33 +570,10 @@ export default function MemberDashboard() {
                 <button onClick={() => setIsCertModalOpen(false)} className="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant transition-colors"><X className="w-6 h-6" /></button>
               </div>
               <div className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2">
-                {certificationHistory.map((cert) => (
-                  <div key={cert.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-surface-container-low border border-surface-container-highest gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary shrink-0"><Award className="w-5 h-5" /></div>
-                      <div>
-                        <div className="font-bold text-on-surface">{cert.name}</div>
-                        <div className="text-sm text-on-surface-variant flex items-center gap-2 mt-1">
-                          <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />Applied on {cert.date}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div className={`px-2.5 py-1 flex items-center gap-1.5 text-xs font-bold rounded-full border ${
-                        cert.status === 'Approved' ? 'bg-green-50 text-green-700 border-green-200' :
-                        cert.status === 'Failed' ? 'bg-red-50 text-red-700 border-red-200' :
-                        'bg-amber-50 text-amber-700 border-amber-200'
-                      }`}>
-                        {cert.status === 'Approved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : cert.status === 'Failed' ? <X className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
-                        <span className="hidden sm:inline">{cert.status}</span>
-                      </div>
-                      {cert.status === 'Approved' && cert.certUrl && (
-                        <button className="px-3 py-2 text-primary font-bold hover:bg-surface-container-highest rounded-lg transition-colors flex items-center" title="Download Certificate">
-                          <Download className="w-5 h-5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                {certificationHistory.length === 0 ? (
+                  <p className="text-center text-on-surface-variant py-8">Belum ada pendaftaran sertifikasi.</p>
+                ) : certificationHistory.map((cert) => (
+                  <CertificationRow key={cert.id} cert={cert} inModal />
                 ))}
               </div>
             </motion.div>
