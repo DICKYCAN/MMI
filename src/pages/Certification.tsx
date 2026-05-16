@@ -1,113 +1,246 @@
-import { motion } from 'motion/react';
-import { Award, CheckCircle, FileText, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'motion/react';
+import { Award, BookOpen, Briefcase, ChevronRight, Crown, FileText, X } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import TopNav from '../components/AuthTopNav';
+import { apiRequest } from '../lib/api';
 
-const certifications = [
-  {
-    id: 'cgc',
-    title: 'Certified Global Curator (CGC)',
-    level: 'Advanced',
-    description: 'The pinnacle of asset curation certification, recognized globally by premier institutions and private wealth managers. Focuses on high-value asset provenance, secure digital ingestion, and preservation.',
-    requirements: ['5+ years experience', 'Relevant Master\'s Degree', 'Portfolio review'],
-    image: 'https://images.unsplash.com/photo-1541888009-84725afbc2f4?q=80&w=1200&auto=format&fit=crop',
-    span: 'md:col-span-2'
-  },
-  {
-    id: 'wps',
-    title: 'Wealth Preservation Specialist (WPS)',
-    level: 'Intermediate',
-    description: 'Equips professionals with the methodologies to secure and catalog multi-generational wealth, including physical and digital estate planning integrations.',
-    requirements: ['2+ years experience', 'Bachelor\'s Degree', 'Background check'],
-    image: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?q=80&w=800&auto=format&fit=crop',
-    span: 'md:col-span-1'
-  },
-  {
-    id: 'dva',
-    title: 'Digital Vault Architect (DVA)',
-    level: 'Professional',
-    description: 'A technical certification focusing on military-grade encryption, immutable ledger technologies, and building redundant, climate-controlled digital environments.',
-    requirements: ['Technical background', 'Cloud storage certification', 'Security clearance'],
-    image: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1200&auto=format&fit=crop',
-    span: 'md:col-span-3'
-  }
-];
+interface Program {
+  id: string;
+  title: string;
+  description: string;
+  cover_image: string;
+  estimated_cost: number;
+  price?: { member: string; nonMember: string };
+  raw_member_price: number;
+  raw_nonmember_price: number;
+  min_education: string;
+  min_experience_years: number;
+  required_docs: string[];
+  is_active: boolean;
+}
+
+const docLabels: Record<string, string> = {
+  ktp: 'KTP / Paspor',
+  ijazah: 'Ijazah Terakhir',
+  foto: 'Pas Foto',
+  cv: 'CV / Riwayat Hidup',
+};
+
+function formatDoc(key: string) {
+  if (docLabels[key]) return docLabels[key];
+  return key
+    .replace(/_/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
 
 export default function Certification() {
+  const navigate = useNavigate();
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiRequest<Program[]>('/api/certification/programs/')
+      .then(items => setPrograms(items.filter(program => program.is_active !== false)))
+      .finally(() => setLoading(false));
+  }, []);
+
   return (
     <PageTransition>
       <div className="min-h-screen bg-surface relative overflow-hidden pb-24">
-        {/* Background Accents */}
         <div className="absolute inset-0 pointer-events-none z-0">
-          <div className="absolute top-[10%] -left-[10%] w-[40%] h-[40%] rounded-[100%] bg-primary/5 blur-[120px] organic-blob"></div>
-          <div className="absolute bottom-[20%] -right-[10%] w-[50%] h-[50%] rounded-[100%] bg-secondary/10 blur-[120px] organic-blob" style={{ animationDelay: '-5s' }}></div>
+          <div className="absolute top-[10%] -left-[10%] w-[50%] h-[50%] rounded-[100%] bg-secondary/10 blur-[120px] organic-blob" />
+          <div className="absolute top-[40%] -right-[15%] w-[60%] h-[60%] rounded-[100%] bg-primary/5 blur-[120px] organic-blob" style={{ animationDelay: '-5s' }} />
         </div>
 
         <TopNav />
-        
-        <div className="relative z-10 pt-32 px-6 md:px-12 max-w-7xl mx-auto">
-          {/* Header */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+
+        <main className="relative z-10 pt-32 pb-20 px-6 md:px-12 max-w-7xl mx-auto">
+          <motion.header
+            initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center max-w-3xl mx-auto mb-20"
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6"
           >
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-bold tracking-widest uppercase mb-6">
-              <Award className="w-4 h-4" /> Professional Development
+            <div>
+              <h1 className="text-4xl md:text-6xl font-extrabold text-on-surface tracking-tighter mb-4">MMI Certifications</h1>
+              <p className="text-lg text-on-surface-variant max-w-2xl">
+                Pilih skema sertifikasi LSP-MMI dan lengkapi administrasi untuk mengikuti proses asesmen.
+              </p>
             </div>
-            <h1 className="text-4xl md:text-6xl font-extrabold text-on-surface tracking-tighter leading-[1.1] mb-6">
-              Official <span className="text-transparent bg-clip-text signature-gradient">Certifications.</span>
-            </h1>
-            <p className="text-lg text-on-surface-variant leading-relaxed">
-              Elevate your expertise and join an elite cadre of professionals with MMI's globally recognized certification programs.
-            </p>
-          </motion.div>
+          </motion.header>
 
-          {/* Certifications List */}
-          <div className="flex flex-col gap-12 max-w-4xl mx-auto">
-            {certifications.map((cert, idx) => (
-              <motion.div 
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: idx * 0.15 }}
-                key={cert.id}
-                className="glass-card flex flex-col rounded-[2.5rem] overflow-hidden border border-surface-container-highest shadow-sm hover:shadow-xl transition-all group"
-              >
-                {/* Card Image Cover */}
-                <div className="relative h-72 overflow-hidden bg-surface-container-low shrink-0">
-                  <div className="absolute inset-0 bg-primary/20 group-hover:bg-transparent transition-colors z-10" />
-                  <img 
-                    src={cert.image} 
-                    alt={cert.title} 
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-
-                <div className="p-8 md:p-12 flex flex-col flex-grow">
-                  <div className="w-16 h-16 rounded-2xl bg-surface flex items-center justify-center text-secondary border border-surface-container-highest group-hover:bg-primary group-hover:text-white transition-colors duration-500 mb-6 shrink-0 z-20 -mt-16 md:-mt-20 shadow-md">
-                    <FileText className="w-8 h-8" />
+          {loading ? (
+            <div className="text-center text-on-surface-variant py-20">Memuat skema...</div>
+          ) : programs.length === 0 ? (
+            <div className="text-center text-on-surface-variant py-20">Belum ada skema tersedia saat ini.</div>
+          ) : (
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={{ visible: { transition: { staggerChildren: 0.12 } } }}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+            >
+              {programs.map(program => (
+                <motion.div
+                  key={program.id}
+                  variants={{
+                    hidden: { opacity: 0, y: 20 },
+                    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } },
+                  }}
+                  whileHover={{ y: -8 }}
+                  onClick={() => setSelectedProgram(program)}
+                  className="glass-card rounded-3xl overflow-hidden hover:border-primary/30 transition-all duration-300 group cursor-pointer flex flex-col"
+                >
+                  <div className="relative h-48 overflow-hidden bg-surface-container-low">
+                    {program.cover_image ? (
+                      <img src={program.cover_image} alt={program.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Award className="w-20 h-20 text-primary/20" />
+                      </div>
+                    )}
+                    <div className="absolute top-4 left-4 px-3 py-1 bg-black/50 backdrop-blur-md text-white border border-white/10 rounded-full text-xs font-bold tracking-widest uppercase">
+                      Sertifikasi
+                    </div>
                   </div>
-                  
-                  <h3 className="text-3xl md:text-4xl font-bold text-on-surface mb-4 tracking-tight">{cert.title}</h3>
-                  <p className="text-lg text-on-surface-variant leading-relaxed flex-grow mb-10 whitespace-pre-line">
-                    {cert.description}
-                  </p>
 
-                  <Link 
-                    to={`/certification/apply/${cert.id}`}
-                    className="w-full py-5 rounded-2xl flex items-center justify-center gap-3 font-bold text-lg text-white signature-gradient shadow-lg hover:brightness-110 md:w-auto md:px-12 md:ml-auto transition-all mt-auto active:scale-[0.98]"
-                  >
-                    Enroll in Certification <ChevronRight className="w-6 h-6" />
-                  </Link>
+                  <div className="p-6 flex-1 flex flex-col">
+                    <h4 className="text-xl font-bold text-on-surface mb-4 group-hover:text-primary transition-colors">{program.title}</h4>
+                    <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-line line-clamp-3 break-words mb-5">
+                      {program.description}
+                    </p>
+
+                    <div className="space-y-3 mb-6 flex-1">
+                      <div className="flex items-center gap-3 text-on-surface-variant text-sm">
+                        <div className="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center shrink-0">
+                          <BookOpen className="w-4 h-4 text-secondary" />
+                        </div>
+                        <span className="font-medium">Min. pendidikan {program.min_education}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-on-surface-variant text-sm">
+                        <div className="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center shrink-0">
+                          <Briefcase className="w-4 h-4 text-secondary" />
+                        </div>
+                        <span className="font-medium">{program.min_experience_years} tahun pengalaman</span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSelectedProgram(program);
+                      }}
+                      className="w-full py-3 bg-white border border-surface-container-highest text-on-surface font-bold rounded-xl group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-all duration-300 shadow-sm group-hover:shadow-lg"
+                    >
+                      Lihat Detail
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
+        </main>
+
+        <AnimatePresence>
+          {selectedProgram && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+              onClick={() => setSelectedProgram(null)}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                className="bg-surface w-full max-w-2xl max-h-[85vh] rounded-3xl overflow-hidden shadow-2xl border border-surface-container-highest flex"
+                onClick={event => event.stopPropagation()}
+              >
+                <div className="flex flex-col flex-1 overflow-hidden">
+                  <div className="flex items-center justify-between p-6 pb-0 shrink-0">
+                    <span className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-full text-xs font-bold tracking-widest uppercase md:hidden">
+                      Sertifikasi
+                    </span>
+                    <button onClick={() => setSelectedProgram(null)} className="ml-auto p-2 hover:bg-surface-container-low rounded-full transition-colors text-on-surface-variant">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-6 md:p-8 pt-4 flex flex-col gap-6">
+                    <div>
+                      <h2 className="text-2xl md:text-3xl font-extrabold text-on-surface mb-4">{selectedProgram.title}</h2>
+                      <div className="flex flex-col gap-3 mb-4">
+                        <div className="flex items-center gap-2 text-on-surface-variant text-sm">
+                          <BookOpen className="w-4 h-4 text-secondary shrink-0" />
+                          <span className="font-medium">Min. pendidikan {selectedProgram.min_education}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-on-surface-variant text-sm">
+                          <Briefcase className="w-4 h-4 text-secondary shrink-0" />
+                          <span className="font-medium">{selectedProgram.min_experience_years} tahun pengalaman</span>
+                        </div>
+                      </div>
+                      <p className="text-on-surface-variant leading-relaxed text-sm whitespace-pre-wrap break-words">
+                        {selectedProgram.description}
+                      </p>
+                    </div>
+
+                    {selectedProgram.required_docs.length > 0 && (
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-widest text-secondary mb-2">Dokumen yang Diperlukan</p>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedProgram.required_docs.map(doc => (
+                            <span key={doc} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low border border-surface-container-highest rounded-full text-xs text-on-surface-variant font-medium">
+                              <FileText className="w-3 h-3" /> {formatDoc(doc)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="bg-surface-container-low p-5 rounded-2xl border border-surface-container-highest flex flex-col gap-4 mt-auto">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="p-3 rounded-xl border border-surface-container-highest bg-surface">
+                          <div className="text-xs font-bold uppercase tracking-widest text-secondary mb-1">Non-Member</div>
+                          <div className="text-lg font-bold text-on-surface">
+                            {selectedProgram.price?.nonMember ?? `Rp${selectedProgram.raw_nonmember_price.toLocaleString('id-ID')}`}
+                          </div>
+                        </div>
+                        <div className="p-3 rounded-xl border border-primary/30 bg-primary/5">
+                          <div className="text-xs font-bold uppercase tracking-widest text-gold-accent mb-1 flex items-center gap-1">
+                            <Crown className="w-3 h-3" /> Member
+                          </div>
+                          <div className="text-lg font-extrabold text-on-surface">
+                            {selectedProgram.price?.member ?? `Rp${selectedProgram.raw_member_price.toLocaleString('id-ID')}`}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        className="w-full py-4 rounded-xl font-bold transition-all flex items-center justify-center gap-2 signature-gradient text-white hover:brightness-110"
+                        onClick={() => {
+                          const programId = selectedProgram.id;
+                          setSelectedProgram(null);
+                          navigate(`/certification/apply/${programId}`);
+                        }}
+                      >
+                        Daftar Sekarang! <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
-            ))}
-          </div>
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </PageTransition>
   );

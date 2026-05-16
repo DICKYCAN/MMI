@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     'users',
     'membership',
     'event',
+    'certification',
     'payment',
     'django_cleanup.apps.CleanupConfig',
 ]
@@ -179,3 +180,13 @@ else:
     EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
     EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
     DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@mmi.com')
+
+if os.environ.get('SUPABASE_STORAGE_URL') and os.environ.get('SUPABASE_SERVICE_ROLE_KEY'):
+    STORAGES = {
+        'default': {
+            'BACKEND': 'config.supabase_storage.SupabaseStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
