@@ -5,6 +5,7 @@ coverage/
 .DS_Store
 *.log
 .env*
+venv
 !.env.example
 
 # SQLite

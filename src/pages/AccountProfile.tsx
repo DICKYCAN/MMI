@@ -22,7 +22,7 @@ function splitName(fullName: string) {
 }
 
 export default function AccountProfile() {
-  const { updateProfile, user } = useAuth();
+  const { updateProfile, user, refreshUser } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -31,6 +31,10 @@ export default function AccountProfile() {
   const [address, setAddress] = useState('');
   const [message, setMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    void refreshUser().catch(console.error);
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -66,14 +70,19 @@ export default function AccountProfile() {
     }
   }
 
-  const membershipLabel = user?.membership?.planName || 'Non-Member';
-  const membershipExpiry = user?.membership?.expiryDate
-    ? new Date(user.membership.expiryDate).toLocaleDateString('id-ID', {
+  const membershipEndDate = user?.membership?.expiryDate ? new Date(user.membership.expiryDate) : null;
+  const isMembershipActive = Boolean(
+    user?.membership?.status && (!membershipEndDate || membershipEndDate.getTime() > Date.now())
+  );
+  const membershipLabel = isMembershipActive ? user?.membership?.planName || 'Non-Member' : 'Non-Member';
+  const membershipExpiry = membershipEndDate
+    ? membershipEndDate.toLocaleDateString('id-ID', {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
       })
     : '-';
+  const membershipExpiryPrefix = isMembershipActive ? 'valid until' : membershipEndDate ? 'expired on' : 'valid until';
 
   return (
     <PageTransition>
@@ -107,7 +116,7 @@ export default function AccountProfile() {
                   <p className="text-on-surface-variant">{user?.email}</p>
                   <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-bold">
                     <Shield className="w-4 h-4" />
-                    {membershipLabel} - valid until {membershipExpiry}
+                    {membershipLabel} - {membershipExpiryPrefix} {membershipExpiry}
                   </div>
                 </div>
               </motion.section>

@@ -60,8 +60,14 @@ INSTALLED_APPS = [
     'membership',
     'event',
     'certification',
+    'payment',
     'django_cleanup.apps.CleanupConfig',
 ]
+
+# Midtrans configuration — server key MUST stay server-side only
+MIDTRANS_SERVER_KEY = os.environ.get('MIDTRANS_SERVER_KEY', os.environ.get('SECRET', ''))
+MIDTRANS_CLIENT_KEY = os.environ.get('MIDTRANS_CLIENT_KEY', os.environ.get('VITE_PUBLIC_CLIENT', ''))
+MIDTRANS_IS_PRODUCTION = os.environ.get('MIDTRANS_IS_PRODUCTION', 'False').lower() == 'true'
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',

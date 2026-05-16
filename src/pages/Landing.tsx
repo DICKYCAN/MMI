@@ -1,10 +1,11 @@
-import { ArrowRight, Shield, Globe, Crown, Lock, Eye, Database, ChevronRight, Check, X, Target, Compass, Flag } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { ArrowRight, Shield, Globe, Crown, Lock, Eye, Database, ChevronRight, Check, X, Target, Compass, Flag, Loader2 } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import PageTransition from '../components/PageTransition';
 import AuthTopNav from '../components/AuthTopNav';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../lib/api';
 import event1 from '../assets/dokum1.png';
 import event2 from '../assets/event2.png';
 import event3 from '../assets/event3.png';
@@ -13,7 +14,10 @@ import sertifikat from '../assets/sertifikat.png';
 
 export default function Landing() {
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuth();
+  const [payingElite, setPayingElite] = useState(false);
+  const isMember = user?.membership?.status === true;
 
   useEffect(() => {
     if (location.hash === '#membership') {
@@ -50,6 +54,62 @@ export default function Landing() {
     }, 4000);
     return () => clearInterval(timer);
   }, [eventSlides.length]);
+
+  const handleApplyElite = async () => {
+    // Already a member → go to dashboard
+    if (isMember) {
+      navigate('/dashboard');
+      return;
+    }
+    // Not logged in → go to register
+    if (!isAuthenticated) {
+      navigate('/register');
+      return;
+    }
+    // Logged in but not a member → trigger payment
+    setPayingElite(true);
+    try {
+      // Fetch membership plans and pick the first one (or the most expensive)
+      const plansData = await apiRequest<{ plans: { id: string; name: string; price: number }[] }>('/api/membership/plans/');
+      const plan = plansData.plans?.[plansData.plans.length - 1]; // last plan (highest price)
+      if (!plan) {
+        alert('Belum ada plan membership yang tersedia.');
+        setPayingElite(false);
+        return;
+      }
+
+      const baseUrl = window.location.origin;
+      const data = await apiRequest<{ snap_token?: string; redirect_url?: string; order_id: string }>('/api/payment/membership/', {
+        method: 'POST',
+        body: {
+          plan_id: plan.id,
+          finish_url: `${baseUrl}/payment/finish`,
+          unfinish_url: `${baseUrl}/payment/unfinish`,
+          error_url: `${baseUrl}/payment/error`,
+        },
+      });
+
+      if (data.snap_token) {
+        window.snap.pay(data.snap_token, {
+          onSuccess: () => navigate(`/payment/finish?order_id=${data.order_id}&transaction_status=settlement`),
+          onPending: () => navigate(`/payment/unfinish?order_id=${data.order_id}`),
+          onError: () => navigate(`/payment/error?order_id=${data.order_id}`),
+          onClose: () => navigate(`/payment/unfinish?order_id=${data.order_id}`),
+        });
+        return;
+      }
+
+      if (data.redirect_url) {
+        window.location.href = data.redirect_url;
+        return;
+      }
+
+      throw new Error('Transaksi tidak memiliki Snap token yang bisa dilanjutkan.');
+    } catch (err: any) {
+      alert(err?.message || 'Gagal memulai pembayaran');
+      setPayingElite(false);
+    }
+  };
 
   const stats = [
     { label: 'Member Aktif', value: '407' },
@@ -351,9 +411,19 @@ export default function Landing() {
                 </div>
               </div>
 
-              <Link to="/register" className="w-full py-4 bg-white text-primary font-bold rounded-xl hover:scale-[1.02] transition-transform text-center block relative z-10 shadow-lg">
-                Apply for Elite
-              </Link>
+              <button
+                onClick={handleApplyElite}
+                disabled={payingElite}
+                className="w-full py-4 bg-white text-primary font-bold rounded-xl hover:scale-[1.02] transition-transform text-center relative z-10 shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              >
+                {payingElite ? (
+                  <><Loader2 className="w-5 h-5 animate-spin" /> Memproses...</>
+                ) : isMember ? (
+                  <><Crown className="w-5 h-5 text-gold-accent" /> Buka Dashboard</>
+                ) : (
+                  'Join Member'
+                )}
+              </button>
             </motion.div>
           </div>
         </section>

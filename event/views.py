@@ -136,7 +136,8 @@ def event_register(request, id):
     except Event.DoesNotExist:
         return JsonResponse({"error": "Event tidak ditemukan"}, status=404)
 
-    if Registration.objects.filter(id_user=user, id_event=event).exists():
+    # Only block if user has a PAID registration (ignore stale unpaid from failed payments)
+    if Registration.objects.filter(id_user=user, id_event=event, paid=True).exists():
         return JsonResponse({"error": "Kamu sudah terdaftar"}, status=400)
 
     if request.method == "GET":

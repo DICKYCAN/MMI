@@ -4,6 +4,8 @@ export interface MembershipSummary {
   status: boolean;
   startDate: string | null;
   expiryDate: string | null;
+  durationMonths: number;
+  planPrice: number;
 }
 
 export interface AuthUser {

@@ -33,40 +33,163 @@ const CERT_STATUS: Record<string, { label: string; className: string; icon: Luci
 
 export default function MemberDashboard() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
+
+  useEffect(() => {
+    void refreshUser().catch(console.error);
+  }, []);
 
   const firstName = user?.fullName?.split(' ')[0] || 'Member';
   const membership = user?.membership;
-  const membershipLabel = membership?.planName || 'Non-Member';
-  const membershipStatus = membership?.status ? 'Active' : 'Pending';
-  const membershipExpiry = membership?.expiryDate
-    ? new Date(membership.expiryDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-    : '-';
   const joinDate = user?.joinedAt
     ? new Date(user.joinedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
     : '-';
+  const membershipStartDate = membership?.startDate ? new Date(membership.startDate) : null;
+  const membershipEndDate = membership?.expiryDate ? new Date(membership.expiryDate) : null;
+  const isMembershipExpired = Boolean(membershipEndDate && membershipEndDate.getTime() <= Date.now());
+  const isMembershipActive = Boolean(membership?.status && !isMembershipExpired);
+  const membershipLabel = isMembershipActive ? membership?.planName || 'Non-Member' : 'Non-Member';
+  const membershipStatus = isMembershipActive ? 'Active' : membership && !isMembershipExpired ? 'Pending' : 'Non-Member';
+  const membershipExpiry = membershipEndDate
+    ? membershipEndDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+    : '-';
+  const membershipExpiryPrefix = isMembershipActive ? 'Valid until' : membershipEndDate ? 'Expired on' : 'Valid until';
+
+  // Membership duration calculations
+  const totalDurationMonths = membership?.durationMonths ?? 1;
+  const totalMembershipMs = membershipStartDate && membershipEndDate
+    ? Math.max(0, membershipEndDate.getTime() - membershipStartDate.getTime())
+    : 0;
+  const elapsedMembershipMs = membershipStartDate
+    ? Math.max(0, Date.now() - membershipStartDate.getTime())
+    : 0;
+  const progressPct = isMembershipActive && totalMembershipMs > 0
+    ? Math.min(100, Math.round((elapsedMembershipMs / totalMembershipMs) * 100))
+    : 0;
 
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
   const [certDetail, setCertDetail] = useState<CertificationRegistration | null>(null);
+  const [resumingOrderId, setResumingOrderId] = useState<string | null>(null);
 
-  const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
+  // Real transactions from API
+  const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
+  const loadTransactions = async () => {
+    const data = await apiRequest<{ transactions: Transaction[] }>('/api/payment/history/');
+    setAllTransactions(data.transactions || []);
   };
 
-  // Dummy transactions
-  const allTransactions = [
-    { title: 'Asset Acquisition: Emerald Vault', date: 'Oct 24, 2026', amount: '-$125,000' },
-    { title: 'Annual Membership Renewal', date: 'Oct 12, 2026', amount: '-$10,000' },
-    { title: 'Dividend: Heritage Fund', date: 'Sep 30, 2026', amount: '+$4,250', positive: true },
-    { title: 'Fine Art Insurance Premium', date: 'Sep 15, 2026', amount: '-$2,500' },
-    { title: 'Sale: Vintage Chronograph', date: 'Aug 20, 2026', amount: '+$45,000', positive: true },
-    { title: 'Vault Storage Fee', date: 'Aug 01, 2026', amount: '-$1,200' },
+  useEffect(() => {
+    void loadTransactions().catch(console.error);
+  }, []);
+  const resumableOrderIds = new Set(
+    allTransactions
+      .filter((tx) => tx.status === 'pending' && tx.can_resume)
+      .map((tx) => tx.order_id)
+  );
+  const prioritizedTransactions = [
+    ...allTransactions.filter((tx) => resumableOrderIds.has(tx.order_id)),
+    ...allTransactions.filter((tx) => tx.status !== 'cancel' && !resumableOrderIds.has(tx.order_id)),
   ];
-  const displayedTransactions = allTransactions.slice(0, 3);
+  const displayedTransactions = (prioritizedTransactions.length > 0 ? prioritizedTransactions : allTransactions).slice(0, 3);
+
+  const formatRupiah = (amount: number) =>
+    new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
+
+  const statusBadge = (status: string) => {
+    const map: Record<string, string> = {
+      settlement: 'bg-green-50 text-green-700 border-green-200',
+      capture: 'bg-green-50 text-green-700 border-green-200',
+      pending: 'bg-amber-50 text-amber-700 border-amber-200',
+      deny: 'bg-red-50 text-red-700 border-red-200',
+      cancel: 'bg-red-50 text-red-700 border-red-200',
+      expire: 'bg-red-50 text-red-700 border-red-200',
+    };
+    return map[status] || 'bg-gray-50 text-gray-600 border-gray-200';
+  };
+
+  const statusLabel = (status: string) => {
+    const map: Record<string, string> = {
+      settlement: 'Success',
+      capture: 'Success',
+      pending: 'Pending',
+      deny: 'Denied',
+      cancel: 'Canceled',
+      expire: 'Canceled',
+      refund: 'Refund',
+    };
+    return map[status] || status;
+  };
+
+  const statusIcon = (status: string) => {
+    if (status === 'settlement' || status === 'capture') return <CheckCircle2 className="w-3.5 h-3.5" />;
+    if (status === 'pending') return <Clock className="w-3.5 h-3.5" />;
+    return <AlertCircle className="w-3.5 h-3.5" />;
+  };
+
+  const handleResumeTransaction = async (orderId: string) => {
+    if (resumingOrderId) return;
+
+    setResumingOrderId(orderId);
+    try {
+      const data = await apiRequest<ResumePaymentResponse>(`/api/payment/resume/${orderId}/`);
+
+      if (data.status === 'settlement' || data.status === 'capture') {
+        await refreshUser();
+        await loadTransactions();
+        setResumingOrderId(null);
+        navigate(`/payment/finish?order_id=${orderId}&transaction_status=${data.status}`);
+        return;
+      }
+
+      if (data.status === 'cancel' || data.status === 'deny' || data.status === 'expire') {
+        await refreshUser();
+        await loadTransactions();
+        setResumingOrderId(null);
+        window.alert('Pembayaran ini sudah dibatalkan atau melewati batas waktu.');
+        return;
+      }
+
+      if (!data.can_resume) {
+        await loadTransactions();
+        setResumingOrderId(null);
+        window.alert('Pembayaran ini tidak bisa dilanjutkan.');
+        return;
+      }
+
+      if (data.snap_token) {
+        window.snap.pay(data.snap_token, {
+          onSuccess: () => {
+            navigate(`/payment/finish?order_id=${orderId}&transaction_status=settlement`);
+          },
+          onPending: () => {
+            navigate(`/payment/unfinish?order_id=${orderId}`);
+          },
+          onError: () => {
+            navigate(`/payment/error?order_id=${orderId}`);
+          },
+          onClose: () => {
+            setResumingOrderId(null);
+            void loadTransactions().catch(console.error);
+          },
+        });
+        return;
+      }
+
+      if (data.redirect_url) {
+        window.location.href = data.redirect_url;
+        return;
+      }
+
+      setResumingOrderId(null);
+      window.alert('Pembayaran ini tidak bisa dilanjutkan.');
+    } catch (error) {
+      setResumingOrderId(null);
+      window.alert(getApiErrorMessage(error));
+    }
+  };
 
   // ─── Real Event History ───────────────────────────────────────
   const [allEvents, setAllEvents] = useState<any[]>([]);
@@ -214,66 +337,121 @@ export default function MemberDashboard() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="mb-12"
             >
-              <div className="bg-primary p-10 rounded-[2.5rem] ambient-shadow relative overflow-hidden flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
+              <div className="bg-primary p-10 rounded-[2.5rem] ambient-shadow relative overflow-hidden flex flex-col gap-8">
                 <div className="absolute -right-20 -top-20 w-80 h-80 bg-secondary/20 rounded-full blur-3xl pointer-events-none organic-blob" />
                 <div className="absolute bottom-[-20%] left-[-10%] w-64 h-64 bg-primary-fixed/20 rounded-full blur-2xl pointer-events-none organic-blob" style={{ animationDelay: '-7s' }} />
-                <div className="relative z-10 flex-1 w-full text-white">
-                  <div className="flex items-center gap-3 mb-3">
-                    <Crown className="w-7 h-7 text-secondary" />
-                    <span className="text-sm font-bold uppercase tracking-widest text-[#E6F1FF]">Current Status</span>
+                <div className="relative z-10 flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
+                  <div className="flex-1 w-full text-white">
+                    <div className="flex items-center gap-3 mb-3">
+                      <Crown className="w-7 h-7 text-secondary" />
+                      <span className="text-sm font-bold uppercase tracking-widest text-[#E6F1FF]">Current Status</span>
+                    </div>
+                    <h2 className="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">{membershipLabel}</h2>
+                    <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-white/80">
+                      <span className="flex items-center gap-1 text-secondary">
+                        <CheckCircle2 className="w-5 h-5 text-secondary" />
+                        {membershipStatus}
+                      </span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
+                      <span>{membershipExpiryPrefix} {membershipExpiry}</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
+                      <span className="font-mono bg-white/10 px-2 py-1 rounded-md">
+                        ID: {membership?.memberId || user?.idUser?.slice(0, 8).toUpperCase() || 'N/A'}
+                      </span>
+                    </div>
                   </div>
-                  <h2 className="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">{membershipLabel}</h2>
-                  <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-white/80">
-                    <span className="flex items-center gap-1 text-secondary">
-                      <CheckCircle2 className="w-5 h-5 text-secondary" />
-                      {membershipStatus}
-                    </span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
-                    <span>Valid until {membershipExpiry}</span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
-                    <span className="font-mono bg-white/10 px-2 py-1 rounded-md">
-                      ID: {membership?.memberId || user?.idUser?.slice(0, 8).toUpperCase() || 'N/A'}
-                    </span>
+                  <div className="w-full md:w-auto flex flex-col gap-4 shrink-0">
+                    <button
+                      onClick={() => navigate('/membership-plan')}
+                      className="w-full md:w-auto px-8 py-4 bg-white text-primary font-bold rounded-2xl hover:scale-[1.02] transition-transform flex items-center justify-center shadow-lg"
+                    >
+                      Manage Membership
+                    </button>
                   </div>
                 </div>
-                <div className="relative z-10 w-full md:w-auto flex flex-col gap-4 shrink-0">
-                  <button
-                    onClick={() => navigate('/membership-plan')}
-                    className="w-full md:w-auto px-8 py-4 bg-white text-primary font-bold rounded-2xl hover:scale-[1.02] transition-transform flex items-center justify-center shadow-lg"
-                  >
-                    Manage Membership
-                  </button>
-                </div>
+
+                {/* Duration Progress Bar */}
+                {isMembershipActive && (
+                  <div className="relative z-10 w-full">
+                    <div className="flex items-center justify-between text-sm text-white/80 mb-2">
+                      <span className="flex items-center gap-1.5"><Clock className="w-4 h-4" /> Durasi Membership</span>
+                      <span className="font-bold text-secondary">Plan {totalDurationMonths} bulan</span>
+                    </div>
+                    <div className="w-full h-3 bg-white/15 rounded-full overflow-hidden backdrop-blur-sm">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${progressPct}%` }}
+                        transition={{ duration: 1.2, ease: 'easeOut' }}
+                        className="h-full bg-secondary rounded-full"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-white/50 mt-1.5">
+                      <span>{membershipStartDate ? membershipStartDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}</span>
+                      <span>{totalDurationMonths} bulan total</span>
+                      <span>{membershipExpiryPrefix === 'Expired on' ? `Expired ${membershipExpiry}` : membershipExpiry}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </motion.section>
 
             <div className="space-y-10">
               {/* Recent Transactions */}
-              <motion.section variants={itemVariants} initial="hidden" animate="visible">
+              <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-bold text-on-surface">Recent Transactions</h2>
-                  <button onClick={() => setIsTxModalOpen(true)} className="text-sm font-bold text-primary hover:text-primary/80 transition-colors">View All</button>
+                  {allTransactions.length > 3 && (
+                    <button onClick={() => setIsTxModalOpen(true)} className="text-sm font-bold text-primary hover:text-primary/80 transition-colors">View All</button>
+                  )}
                 </div>
                 <div className="space-y-4">
-                  {displayedTransactions.map((tx, i) => (
-                    <motion.div key={i} whileHover={{ scale: 1.01, y: -2 }} className="flex items-center justify-between p-5 rounded-2xl glass-card transition-all cursor-pointer">
+                  {displayedTransactions.length === 0 ? (
+                    <div className="p-8 text-center text-on-surface-variant rounded-2xl glass-card">
+                      Belum ada transaksi.
+                    </div>
+                  ) : displayedTransactions.map((tx) => {
+                    const isResumable = tx.status === 'pending' && tx.can_resume;
+                    return (
+                    <motion.div
+                      key={tx.order_id}
+                      whileHover={{ scale: 1.01, y: -2 }}
+                      onClick={isResumable ? () => void handleResumeTransaction(tx.order_id) : undefined}
+                      className={`flex items-center justify-between p-5 rounded-2xl glass-card transition-all ${isResumable ? 'cursor-pointer hover:ring-1 hover:ring-amber-300' : ''}`}
+                    >
                       <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary">
-                          <Clock className="w-5 h-5" />
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                          tx.category === 'membership' ? 'bg-primary/10 text-primary' : 'bg-secondary/10 text-secondary'
+                        }`}>
+                          {tx.category === 'membership' ? <Crown className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}
                         </div>
                         <div>
                           <div className="font-bold text-on-surface">{tx.title}</div>
-                          <div className="text-sm text-on-surface-variant">{tx.date}</div>
+                          <div className="text-sm text-on-surface-variant flex items-center gap-2">
+                            <span>{tx.date}</span>
+                            <span className="w-1 h-1 rounded-full bg-surface-container-highest" />
+                            <span className="capitalize">{tx.payment_method}</span>
+                          </div>
+                          {isResumable && (
+                            <div className="text-xs font-bold text-amber-700 mt-1">
+                              Klik untuk lanjutkan pembayaran
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <div className={`font-bold ${tx.positive ? 'text-primary' : 'text-on-surface'}`}>{tx.amount}</div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className={`px-2 py-1 flex items-center gap-1 text-xs font-bold rounded-full border ${statusBadge(tx.status)}`}>
+                          {statusIcon(tx.status)}
+                          <span className="hidden sm:inline">{statusLabel(tx.status)}</span>
+                        </div>
+                        <div className="font-bold text-on-surface">{formatRupiah(tx.gross_amount)}</div>
+                      </div>
                     </motion.div>
-                  ))}
+                  )})}
                 </div>
               </motion.section>
 
               {/* Event History */}
-              <motion.section variants={itemVariants} initial="hidden" animate="visible" className="flex flex-col">
+              <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="flex flex-col">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-bold text-on-surface">Event History</h2>
                   <button onClick={() => setIsEventModalOpen(true)} className="text-sm font-bold text-primary hover:text-primary/80 transition-colors">View All</button>
@@ -292,7 +470,7 @@ export default function MemberDashboard() {
               </motion.section>
 
               {/* Certification History */}
-              <motion.section variants={itemVariants} initial="hidden" animate="visible" className="flex flex-col">
+              <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="flex flex-col">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-bold text-on-surface">Certification History</h2>
                   <button onClick={() => setIsCertModalOpen(true)} className="text-sm font-bold text-primary hover:text-primary/80 transition-colors">View All</button>
@@ -323,18 +501,47 @@ export default function MemberDashboard() {
                 <button onClick={() => setIsTxModalOpen(false)} className="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant transition-colors"><X className="w-6 h-6" /></button>
               </div>
               <div className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2">
-                {allTransactions.map((tx, i) => (
-                  <div key={i} className="flex items-center justify-between p-4 rounded-xl bg-surface-container-low border border-surface-container-highest">
+                {allTransactions.length === 0 ? (
+                  <p className="text-center text-on-surface-variant py-8">Belum ada transaksi.</p>
+                ) : allTransactions.map((tx) => {
+                  const isResumable = tx.status === 'pending' && tx.can_resume;
+                  return (
+                  <div
+                    key={tx.order_id}
+                    onClick={isResumable ? () => void handleResumeTransaction(tx.order_id) : undefined}
+                    className={`flex items-center justify-between p-4 rounded-xl bg-surface-container-low border border-surface-container-highest gap-4 ${isResumable ? 'cursor-pointer hover:border-amber-300' : ''}`}
+                  >
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary"><Clock className="w-5 h-5" /></div>
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                        tx.category === 'membership' ? 'bg-primary/10 text-primary' : 'bg-secondary/10 text-secondary'
+                      }`}>
+                        {tx.category === 'membership' ? <Crown className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}
+                      </div>
                       <div>
                         <div className="font-bold text-on-surface">{tx.title}</div>
-                        <div className="text-sm text-on-surface-variant">{tx.date}</div>
+                        <div className="text-sm text-on-surface-variant flex flex-wrap items-center gap-2 mt-0.5">
+                          <span>{tx.date}</span>
+                          <span className="w-1 h-1 rounded-full bg-surface-container-highest" />
+                          <span className="capitalize">{tx.payment_method}</span>
+                          <span className="w-1 h-1 rounded-full bg-surface-container-highest" />
+                          <span className="font-mono text-xs">{tx.order_id}</span>
+                        </div>
+                        {isResumable && (
+                          <div className="text-xs font-bold text-amber-700 mt-1">
+                            Klik untuk lanjutkan pembayaran
+                          </div>
+                        )}
                       </div>
                     </div>
-                    <div className={`font-bold ${tx.positive ? 'text-primary' : 'text-on-surface'}`}>{tx.amount}</div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className={`px-2 py-1 flex items-center gap-1 text-xs font-bold rounded-full border ${statusBadge(tx.status)}`}>
+                        {statusIcon(tx.status)}
+                        <span className="capitalize">{statusLabel(tx.status)}</span>
+                      </div>
+                      <div className="font-bold text-on-surface whitespace-nowrap">{formatRupiah(tx.gross_amount)}</div>
+                    </div>
                   </div>
-                ))}
+                )})}
               </div>
             </motion.div>
           </div>

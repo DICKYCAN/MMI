@@ -1,4 +1,6 @@
 import json
+from datetime import datetime, timezone as datetime_timezone
+
 from django.conf import settings
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.core.mail import send_mail
@@ -12,6 +14,7 @@ from .models import CustomUser
 from membership.models import Membership, MembershipPlan
 
 RECOVERY_CODE_TTL_MINUTES = 15
+MIN_AWARE_DATETIME = datetime.min.replace(tzinfo=datetime_timezone.utc)
 
 def parse_request_data(request):
     if request.content_type and 'application/json' in request.content_type:
@@ -27,10 +30,59 @@ def form_errors(form):
         for field, errors in form.errors.get_json_data().items()
     }
 
+
+def resolve_current_membership(memberships):
+    active_memberships = []
+    pending_memberships = []
+    expired_memberships = []
+
+    for membership in memberships:
+        membership.sync_status()
+        if membership.is_active_now:
+            active_memberships.append(membership)
+        elif not membership.is_expired and not membership.status:
+            pending_memberships.append(membership)
+        elif membership.expiry_date:
+            expired_memberships.append(membership)
+
+    if active_memberships:
+        active_memberships.sort(
+            key=lambda membership: (
+                membership.expiry_date or MIN_AWARE_DATETIME,
+                membership.start_date or MIN_AWARE_DATETIME,
+            ),
+            reverse=True,
+        )
+        return active_memberships[0]
+
+    if pending_memberships:
+        pending_memberships.sort(
+            key=lambda membership: (
+                membership.start_date or MIN_AWARE_DATETIME,
+                membership.expiry_date or MIN_AWARE_DATETIME,
+            ),
+            reverse=True,
+        )
+        return pending_memberships[0]
+
+    if expired_memberships:
+        expired_memberships.sort(
+            key=lambda membership: (
+                membership.expiry_date or MIN_AWARE_DATETIME,
+                membership.start_date or MIN_AWARE_DATETIME,
+            ),
+            reverse=True,
+        )
+        return expired_memberships[0]
+
+    return None
+
 def serialize_membership(user):
-    membership = user.memberships.select_related('id_plan').only(
-        'id_membership', 'status', 'start_date', 'expiry_date', 'id_plan__plan_name'
-    ).order_by('-expiry_date', '-start_date').first()
+    memberships = list(user.memberships.select_related('id_plan').only(
+        'id_membership', 'status', 'start_date', 'expiry_date',
+        'id_plan__plan_name', 'id_plan__duration_days', 'id_plan__price'
+    ))
+    membership = resolve_current_membership(memberships)
     if membership is None:
         return None
     return {
@@ -39,6 +91,8 @@ def serialize_membership(user):
         'status': membership.status,
         'startDate': membership.start_date.isoformat() if membership.start_date else None,
         'expiryDate': membership.expiry_date.isoformat() if membership.expiry_date else None,
+        'durationMonths': membership.id_plan.duration_months,
+        'planPrice': membership.id_plan.price,
     }
 
 def serialize_user(user):
@@ -75,6 +129,11 @@ def csrf_view(request):
 def me_view(request):
     if not request.user.is_authenticated:
         return JsonResponse({'authenticated': False, 'user': None})
+    try:
+        from payment.views import sync_pending_payments_for_user
+        sync_pending_payments_for_user(request.user)
+    except Exception:
+        pass
     return JsonResponse({'authenticated': True, 'user': serialize_user(request.user)})
 
 @require_POST
@@ -166,6 +225,11 @@ def profile_view(request):
         return JsonResponse({'message': 'Anda harus login terlebih dahulu.'}, status=401)
 
     if request.method == 'GET':
+        try:
+            from payment.views import sync_pending_payments_for_user
+            sync_pending_payments_for_user(request.user)
+        except Exception:
+            pass
         return JsonResponse({'user': serialize_user(request.user)})
 
     form = ProfileUpdateForm(parse_request_data(request), instance=request.user)
@@ -174,4 +238,3 @@ def profile_view(request):
 
     user = form.save()
     return JsonResponse({'message': 'Profil berhasil diperbarui.', 'user': serialize_user(user)})
-

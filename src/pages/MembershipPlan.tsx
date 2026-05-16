@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, Variants } from 'framer-motion';
-import { Plus, Edit2, Save, X, CreditCard, CheckCircle2, Shield, Trash2, Loader2 } from 'lucide-react';
+import { Plus, Edit2, Save, X, CreditCard, CheckCircle2, Shield, Trash2, Loader2, Crown } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import AppSidebar from '../components/AppSidebar';
 import { apiRequest } from '../lib/api';
@@ -14,9 +15,11 @@ interface Plan {
 
 
 export default function MembershipPlan() {
+  const navigate = useNavigate();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [notification, setNotification] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [payingPlanId, setPayingPlanId] = useState<string | null>(null);
 
   
   // Editing state
@@ -126,6 +129,52 @@ export default function MembershipPlan() {
     }
   };
 
+  const handleSubscribe = async (plan: Plan) => {
+    if (payingPlanId) return;
+    setPayingPlanId(plan.id);
+
+    try {
+      const baseUrl = window.location.origin;
+      const data = await apiRequest<{ snap_token?: string; redirect_url?: string; order_id: string }>('/api/payment/membership/', {
+        method: 'POST',
+        body: {
+          plan_id: plan.id,
+          finish_url: `${baseUrl}/payment/finish`,
+          unfinish_url: `${baseUrl}/payment/unfinish`,
+          error_url: `${baseUrl}/payment/error`,
+        },
+      });
+
+      if (data.snap_token) {
+        window.snap.pay(data.snap_token, {
+          onSuccess: () => {
+            navigate(`/payment/finish?order_id=${data.order_id}&transaction_status=settlement`);
+          },
+          onPending: () => {
+            navigate(`/payment/unfinish?order_id=${data.order_id}`);
+          },
+          onError: () => {
+            navigate(`/payment/error?order_id=${data.order_id}`);
+          },
+          onClose: () => {
+            navigate(`/payment/unfinish?order_id=${data.order_id}`);
+          },
+        });
+        return;
+      }
+
+      if (data.redirect_url) {
+        window.location.href = data.redirect_url;
+        return;
+      }
+
+      throw new Error('Transaksi tidak memiliki Snap token yang bisa dilanjutkan.');
+    } catch (err: any) {
+      showNotification(err?.message || 'Gagal memulai pembayaran');
+      setPayingPlanId(null);
+    }
+  };
+
   return (
     <PageTransition>
       <div className="h-screen bg-surface flex relative overflow-hidden">
@@ -223,6 +272,19 @@ export default function MembershipPlan() {
                             <span className="text-on-surface-variant font-medium">/ {plan.duration} {plan.duration === '1' ? 'month' : 'months'}</span>
                           </div>
                           
+                          {/* Subscribe button */}
+                          <button
+                            onClick={() => handleSubscribe(plan)}
+                            disabled={payingPlanId === plan.id}
+                            className="w-full py-3 mb-3 signature-gradient text-white font-bold rounded-lg hover:brightness-110 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                          >
+                            {payingPlanId === plan.id ? (
+                              <><Loader2 className="w-4 h-4 animate-spin" /> Memproses...</>
+                            ) : (
+                              <><Crown className="w-4 h-4" /> Subscribe</>
+                            )}
+                          </button>
+
                           <div className="flex gap-2 w-full mt-auto">
                             <button 
                               onClick={() => handleEditClick(plan)}

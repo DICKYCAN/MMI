@@ -15,6 +15,7 @@ urlpatterns = [
     path('api/membership/', include('membership.urls')),
     path('api/events/', include('event.urls')),
     path('api/certification/', include('certification.urls')),
+    path('api/payment/', include('payment.urls')),
 ]
 
 if settings.DEBUG:

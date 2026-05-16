@@ -99,7 +99,7 @@ export default function ForgotAccount() {
                 </div>
                 <div>
                   <h2 className="font-bold text-lg">Kode 6 digit</h2>
-                  <p className="text-white/75">Backend membuat recovery code yang berlaku 15 menit untuk setiap permintaan.</p>
+                  <p className="text-white/75">Membuat recovery code yang berlaku 15 menit untuk setiap permintaan.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
@@ -107,7 +107,7 @@ export default function ForgotAccount() {
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-lg">Session bertahan</h2>
+                  <h2 className="font-bold text-lg">Pertahankan Session</h2>
                   <p className="text-white/75">Jika memilih remember me, akun akan tetap aktif hingga 30 hari di browser yang sama.</p>
                 </div>
               </div>

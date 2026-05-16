@@ -30,6 +30,9 @@ const Certification = lazy(() => import('./pages/Certification'));
 const CertificationApply = lazy(() => import('./pages/CertificationApply'));
 const CertificationPayment = lazy(() => import('./pages/CertificationPayment'));
 const ManageCertifications = lazy(() => import('./pages/ManageCertifications'));
+const PaymentFinish = lazy(() => import('./pages/PaymentFinish'));
+const PaymentUnfinish = lazy(() => import('./pages/PaymentUnfinish'));
+const PaymentError = lazy(() => import('./pages/PaymentError'));
 
 
 // Fallback loader component
@@ -51,6 +54,9 @@ function AnimatedRoutes() {
           <Route path="/events" element={<Events />} />
           <Route path="/certification" element={<Certification />} />
           <Route path="/forgot-account" element={<ForgotAccount />} />
+          <Route path="/payment/finish" element={<PaymentFinish />} />
+          <Route path="/payment/unfinish" element={<PaymentUnfinish />} />
+          <Route path="/payment/error" element={<PaymentError />} />
           <Route element={<PublicOnlyRoute />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
