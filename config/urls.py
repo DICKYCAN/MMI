@@ -18,5 +18,5 @@ urlpatterns = [
     path('api/payment/', include('payment.urls')),
 ]
 
-if settings.DEBUG:
+if settings.DEBUG and settings.USE_LOCAL_MEDIA_FILES:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

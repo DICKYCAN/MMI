@@ -64,7 +64,6 @@ INSTALLED_APPS = [
     'django_cleanup.apps.CleanupConfig',
 ]
 
-# Midtrans configuration — server key MUST stay server-side only
 MIDTRANS_SERVER_KEY = os.environ.get('MIDTRANS_SERVER_KEY', os.environ.get('SECRET', ''))
 MIDTRANS_CLIENT_KEY = os.environ.get('MIDTRANS_CLIENT_KEY', os.environ.get('VITE_PUBLIC_CLIENT', ''))
 MIDTRANS_IS_PRODUCTION = os.environ.get('MIDTRANS_IS_PRODUCTION', 'False').lower() == 'true'
@@ -109,6 +108,14 @@ SUPABASE_DB_URL = os.environ.get('SUPABASE_DB_URL')
 if not SUPABASE_DB_URL:
     raise ValueError("SUPABASE_DB_URL environment variable is required to use Supabase.")
 
+if not os.environ.get('SUPABASE_STORAGE_URL') and SUPABASE_DB_URL:
+    import re
+    match = re.search(r'postgres\.([a-z0-9]+)[:@]', SUPABASE_DB_URL)
+    if match:
+        project_ref = match.group(1)
+        os.environ['SUPABASE_STORAGE_URL'] = f"https://{project_ref}.supabase.co"
+
+
 DATABASES = {
     'default': dj_database_url.parse(
         SUPABASE_DB_URL,
@@ -119,9 +126,6 @@ DATABASES = {
 CORS_ALLOW_ALL_ORIGINS = True
 
 CORS_ALLOW_CREDENTIALS = True
-
-# Password validation
-# https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -139,8 +143,6 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Internationalization
-# https://docs.djangoproject.com/en/4.2/topics/i18n/
 
 LANGUAGE_CODE = 'id-id'
 
@@ -151,15 +153,10 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/4.2/howto/static-files/
-
 STATIC_URL = 'static/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-
-# Default primary key field type
-# https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
+USE_LOCAL_MEDIA_FILES = os.environ.get('USE_LOCAL_MEDIA_FILES', 'False').lower() == 'true'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.CustomUser'
@@ -185,6 +182,20 @@ if os.environ.get('SUPABASE_STORAGE_URL') and os.environ.get('SUPABASE_SERVICE_R
     STORAGES = {
         'default': {
             'BACKEND': 'config.supabase_storage.SupabaseStorage',
+            'OPTIONS': {
+                'bucket': os.environ.get('SUPABASE_STORAGE_BUCKET', 'dokumen'),
+                'use_signed_urls': True,
+                'signed_url_expires_in': int(os.environ.get('SUPABASE_STORAGE_SIGNED_URL_EXPIRES_IN', 86400)),
+                'fallback_to_public_urls': False,
+            },
+        },
+        'public_media': {
+            'BACKEND': 'config.supabase_storage.SupabaseStorage',
+            'OPTIONS': {
+                'bucket': os.environ.get('SUPABASE_PUBLIC_BUCKET', 'gambar'),
+                'use_signed_urls': False,
+                'fallback_to_public_urls': False,
+            },
         },
         'staticfiles': {
             'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',

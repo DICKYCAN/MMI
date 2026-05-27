@@ -66,9 +66,16 @@ export default function PaymentUnfinish() {
 
       setIsResuming(false);
       window.alert('Pembayaran ini tidak bisa dilanjutkan.');
-    } catch (error) {
+    } catch (error: any) {
       setIsResuming(false);
-      window.alert(getApiErrorMessage(error));
+      const errMsg = String(error?.message || error).toLowerCase();
+      
+      if (errMsg.includes("doesn't exist") || errMsg.includes("tidak ditemukan") || errMsg.includes("not found") || errMsg.includes("expire") || errMsg.includes("kadaluarsa") || errMsg.includes("404")) {
+        window.alert('Pembayaran ini sudah melewati batas waktu atau tidak ditemukan di sistem.');
+        navigate('/dashboard');
+      } else {
+        window.alert(getApiErrorMessage(error));
+      }
     }
   };
 

@@ -35,11 +35,13 @@ const PaymentUnfinish = lazy(() => import('./pages/PaymentUnfinish'));
 const PaymentError = lazy(() => import('./pages/PaymentError'));
 
 
-// Fallback loader component
 const PageLoader = () => (
-  <div className="h-screen w-full flex items-center justify-center bg-surface">
-    <Loader2 className="w-10 h-10 text-primary animate-spin" />
-  </div>
+  <main className="min-h-screen bg-surface flex items-center justify-center px-6">
+    <div className="relative flex items-center justify-center">
+      <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse"></div>
+      <div className="w-12 h-12 rounded-full border-4 border-surface-container-highest border-t-primary animate-spin relative z-10" />
+    </div>
+  </main>
 );
 
 function AnimatedRoutes() {

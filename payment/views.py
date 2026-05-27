@@ -259,6 +259,12 @@ def sync_pending_payments_for_user(user, limit: int = 10):
             sync_payment_with_midtrans(payment)
         except Exception as exc:
             logger.warning('Failed to sync pending payment %s: %s', payment.order_id, exc)
+            exc_str = str(exc).lower()
+            if "404" in exc_str or "doesn't exist" in exc_str or "not found" in exc_str:
+                # Midtrans returns 404 for Snap transactions that haven't had a payment method selected yet.
+                # Only cancel if it's older than 24 hours (the default expiration).
+                if timezone.now() - payment.created_at > timezone.timedelta(hours=24):
+                    _cancel_pending_payment_locally(payment)
 
     _deduplicate_pending_payments_for_user(user)
 
@@ -609,6 +615,11 @@ def payment_status(request, order_id):
             payment.refresh_from_db()
         except Exception as exc:
             logger.warning('Failed to sync payment status for %s: %s', order_id, exc)
+            exc_str = str(exc).lower()
+            if "404" in exc_str or "doesn't exist" in exc_str or "not found" in exc_str:
+                if timezone.now() - payment.created_at > timezone.timedelta(hours=24):
+                    _cancel_pending_payment_locally(payment)
+                    payment.refresh_from_db()
 
     return JsonResponse({
         'order_id': payment.order_id,
@@ -676,7 +687,17 @@ def resume_payment(request, order_id):
             payment.refresh_from_db()
     except Exception as e:
         logger.error('Midtrans resume sync failed for %s: %s', order_id, e)
-        return JsonResponse({'message': f'Gagal sinkronisasi pembayaran: {e}'}, status=502)
+        exc_str = str(e).lower()
+        if "404" in exc_str or "doesn't exist" in exc_str or "not found" in exc_str:
+            if timezone.now() - payment.created_at > timezone.timedelta(hours=24):
+                _cancel_pending_payment_locally(payment)
+                payment.refresh_from_db()
+                return JsonResponse({'message': 'Pembayaran ini sudah melewati batas waktu dan telah dibatalkan.'}, status=404)
+            # If it's a fresh Snap transaction (under 24h), it might just not be created in Core API yet.
+            # We don't cancel it, we just return the existing token to let them resume.
+            pass
+        else:
+            return JsonResponse({'message': f'Gagal sinkronisasi pembayaran: {e}'}, status=502)
 
     can_resume = payment.transaction_status == Payment.Status.PENDING and bool(
         payment.snap_token or payment.snap_redirect_url

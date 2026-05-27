@@ -2,6 +2,9 @@
 from django.db import models
 from django.conf import settings
 
+from config.media_paths import event_image_upload_to
+from config.supabase_storage import get_public_media_storage
+
 class Event(models.Model):
     id_event = models.AutoField(primary_key=True)
     event_name = models.CharField(max_length=255)
@@ -9,7 +12,7 @@ class Event(models.Model):
     description = models.TextField(blank=True, null=True)
     member_price = models.DecimalField(max_digits=20, decimal_places=2)
     nonmember_price = models.DecimalField(max_digits=20, decimal_places=2)
-    event_img = models.ImageField(upload_to='event_images/', blank=True, null=True)
+    event_img = models.ImageField(upload_to=event_image_upload_to, storage=get_public_media_storage, blank=True, null=True)
     certificate_link = models.URLField(blank=True, null=True)
     location_link = models.URLField(blank=True, null=True ) 
     location = models.CharField(max_length=255, blank=True, null=True)

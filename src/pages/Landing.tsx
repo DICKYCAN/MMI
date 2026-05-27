@@ -17,7 +17,23 @@ export default function Landing() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
   const [payingElite, setPayingElite] = useState(false);
-  const isMember = user?.membership?.status === true;
+  const isMember = user?.membership?.status === true && (!user?.membership?.expiryDate || new Date(user.membership.expiryDate) > new Date());
+  
+  const [membershipPlan, setMembershipPlan] = useState<{ price: string, duration: string } | null>(null);
+
+  useEffect(() => {
+    apiRequest<{ plans: { id: string; name: string; price: number, duration: string }[] }>('/api/membership/plans/')
+      .then(data => {
+        const plan = data.plans?.[data.plans.length - 1];
+        if (plan) {
+          setMembershipPlan({
+            price: new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(plan.price).replace('Rp', 'IDR'),
+            duration: plan.duration === '12' ? 'year' : `${plan.duration} months`
+          });
+        }
+      })
+      .catch(console.error);
+  }, []);
 
   useEffect(() => {
     if (location.hash === '#membership') {
@@ -377,8 +393,8 @@ export default function Landing() {
                   <Crown className="w-6 h-6 text-secondary" />Member
                 </h3>
                 <div className="flex items-baseline gap-2 mb-4">
-                  <span className="text-4xl font-extrabold text-white">IDR 500.000</span>
-                  <span className="text-white/70 font-medium">/ year</span>
+                  <span className="text-4xl font-extrabold text-white">{membershipPlan ? membershipPlan.price : 'IDR ...'}</span>
+                  <span className="text-white/70 font-medium">/ {membershipPlan ? membershipPlan.duration : '...'}</span>
                 </div>
                 <p className="text-white/80">Akses umum dan benefit tambahan.</p>
               </div>

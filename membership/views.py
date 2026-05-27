@@ -24,7 +24,7 @@ def parse_duration_months(raw_duration, default=12):
         return default
     return duration if duration > 0 else default
 
-@require_http_methods(['GET', 'POST', 'PUT', 'DELETE'])
+@require_http_methods(['GET', 'PUT'])
 def membership_plans_view(request):
     if request.method == 'GET':
         plans = MembershipPlan.objects.only('id_plan', 'plan_name', 'price', 'duration_days').order_by('price')
@@ -45,23 +45,7 @@ def membership_plans_view(request):
 
     data = parse_request_data(request)
     
-    if request.method == 'POST':
-        plan = MembershipPlan.objects.create(
-            plan_name=data.get('name', 'New Plan'),
-            price=int(data.get('price', 0) if str(data.get('price', '')).isdigit() else str(data.get('price', '0')).replace('$', '').replace(',', '')),
-            duration_days=parse_duration_months(data.get('duration'))
-        )
-        return JsonResponse({
-            'message': 'Plan created',
-            'plan': {
-                'id': str(plan.id_plan),
-                'name': plan.plan_name,
-                'price': f"${plan.price}",
-                'duration': str(plan.duration_months),
-            }
-        })
-        
-    elif request.method == 'PUT':
+    if request.method == 'PUT':
         plan_id = data.get('id')
         try:
             plan = MembershipPlan.objects.get(id_plan=plan_id)
@@ -87,16 +71,6 @@ def membership_plans_view(request):
         except MembershipPlan.DoesNotExist:
             return JsonResponse({'message': 'Plan not found'}, status=404)
             
-    elif request.method == 'DELETE':
-        plan_id = data.get('id')
-        try:
-            plan = MembershipPlan.objects.get(id_plan=plan_id)
-            plan.delete()
-            return JsonResponse({'message': 'Plan deleted'})
-        except MembershipPlan.DoesNotExist:
-            return JsonResponse({'message': 'Plan not found'}, status=404)
-        except Exception as e:
-            return JsonResponse({'message': str(e)}, status=400)
 
 @require_GET
 def all_memberships_view(request):

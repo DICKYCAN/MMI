@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, MapPin, Calendar, X, Save, Image as ImageIcon, CreditCard, LayoutDashboard, Tag, AlignLeft, Upload, Search, Trash2, AlertTriangle, Users, Filter, Link, Download } from 'lucide-react';
+import { Plus, Edit2, MapPin, Calendar, X, Save, Image as ImageIcon, CreditCard, LayoutDashboard, Tag, AlignLeft, Upload, Search, Trash2, AlertTriangle, Users, Filter, Link, Download, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import PageTransition from '../components/PageTransition';
 import Sidebar from '../components/AppSidebar';
@@ -69,6 +69,7 @@ export default function ManageEvents() {
   const [searchQuery, setSearchQuery] = useState('');
   const [eventToDelete, setEventToDelete] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Participants
   const [activeTab, setActiveTab] = useState<'events' | 'participants'>('events');
@@ -220,7 +221,10 @@ export default function ManageEvents() {
 
   // ─── Save (Create / Update) ──────────────────────────────────
   const handleSave = async () => {
-    if (!formData.title || !formData.date) return;
+    if (!formData.title || !formData.date || !formData.member_price || !formData.nonmember_price || !formData.description) {
+      window.alert('Mohon lengkapi semua data wajib yang bertanda bintang (*).');
+      return;
+    }
     setIsSaving(true);
 
     try {
@@ -266,6 +270,7 @@ export default function ManageEvents() {
   // ─── Delete ──────────────────────────────────────────────────
   const confirmDelete = async () => {
     if (eventToDelete === null) return;
+    setIsDeleting(true);
     try {
       const token = localStorage.getItem("token");
       await fetch(`/api/events/${eventToDelete}/`, {
@@ -276,6 +281,8 @@ export default function ManageEvents() {
       setEventToDelete(null);
     } catch (err) {
       console.error("DELETE ERROR:", err);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -396,7 +403,7 @@ export default function ManageEvents() {
                             </div>
                           )}
                         </div>
-                        <p className="text-sm text-on-surface-variant line-clamp-2 mb-6 flex-1">{event.description}</p>
+                        <p className="text-sm text-on-surface-variant line-clamp-2 mb-6 flex-1 whitespace-pre-wrap">{event.description}</p>
                         <div className="grid grid-cols-2 gap-4 pt-4 border-t border-surface-container-highest">
                           <div>
                             <div className="text-xs text-on-surface-variant font-medium uppercase tracking-wider mb-1">Elite Member</div>
@@ -659,7 +666,7 @@ export default function ManageEvents() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-surface-container-low rounded-2xl border border-surface-container-highest">
                       <div className="space-y-2">
-                        <label className="text-sm font-bold text-gold-accent uppercase tracking-wider">Elite Member Price</label>
+                        <label className="text-sm font-bold text-gold-accent uppercase tracking-wider">Elite Member Price <span className="text-red-500">*</span></label>
                         <input
                           type="text"
                           value={formData.member_price}
@@ -669,7 +676,7 @@ export default function ManageEvents() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-sm font-bold text-on-surface uppercase tracking-wider">Non-Member Price</label>
+                        <label className="text-sm font-bold text-on-surface uppercase tracking-wider">Non-Member Price <span className="text-red-500">*</span></label>
                         <input
                           type="text"
                           value={formData.nonmember_price}
@@ -727,7 +734,7 @@ export default function ManageEvents() {
 
                       {/* Description */}
                       <div className="space-y-2">
-                        <label className="text-sm font-bold text-on-surface uppercase tracking-wider">Description</label>
+                        <label className="text-sm font-bold text-on-surface uppercase tracking-wider">Description <span className="text-red-500">*</span></label>
                         <div className="relative">
                           <AlignLeft className="w-5 h-5 absolute left-4 top-4 text-secondary" />
                           <textarea
@@ -781,11 +788,17 @@ export default function ManageEvents() {
                 <h2 className="text-2xl font-bold text-on-surface mb-2">Delete Event?</h2>
                 <p className="text-on-surface-variant mb-8">Are you sure you want to delete this event? This action cannot be undone.</p>
                 <div className="flex gap-4">
-                  <button onClick={() => setEventToDelete(null)} className="flex-1 px-6 py-3 font-bold text-on-surface bg-surface-container-low hover:bg-surface-container-highest rounded-xl transition-all">
+                  <button 
+                    onClick={() => setEventToDelete(null)} 
+                    disabled={isDeleting}
+                    className="flex-1 px-6 py-3 font-bold text-on-surface bg-surface-container-low hover:bg-surface-container-highest rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                     Cancel
                   </button>
-                  <button onClick={confirmDelete} className="flex-1 px-6 py-3 font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-all">
-                    Yes, Delete
+                  <button 
+                    onClick={confirmDelete} 
+                    disabled={isDeleting}
+                    className="flex-1 px-6 py-3 font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-all disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2">
+                    {isDeleting ? <><Loader2 className="w-5 h-5 animate-spin" /> Deleting...</> : 'Yes, Delete'}
                   </button>
                 </div>
               </motion.div>

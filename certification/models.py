@@ -2,6 +2,9 @@ import uuid
 from django.db import models
 from django.conf import settings
 
+from config.media_paths import certification_cover_upload_to
+from config.supabase_storage import get_public_media_storage
+
 
 class Certification(models.Model):
     EDUCATION_CHOICES = [
@@ -12,7 +15,7 @@ class Certification(models.Model):
     id_program = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
-    cover_image = models.ImageField(upload_to='cert_programs/', blank=True, null=True)
+    cover_image = models.ImageField(upload_to=certification_cover_upload_to, storage=get_public_media_storage, blank=True, null=True)
     min_education = models.CharField(max_length=10, choices=EDUCATION_CHOICES, default='D3')
     min_experience_years = models.PositiveIntegerField(default=0)
     required_docs = models.JSONField(default=list)

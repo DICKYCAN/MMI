@@ -371,7 +371,7 @@ export default function Events() {
                         </div>
                       </div>
 
-                      <p className="text-on-surface-variant leading-relaxed text-sm">
+                      <p className="text-on-surface-variant leading-relaxed text-sm whitespace-pre-wrap">
                         {selectedEvent?.description}
                       </p>
                     </div>

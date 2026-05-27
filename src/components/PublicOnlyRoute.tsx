@@ -8,7 +8,10 @@ export default function PublicOnlyRoute() {
   if (isLoading) {
     return (
       <main className="min-h-screen bg-surface flex items-center justify-center px-6">
-        <p className="text-on-surface-variant font-medium">Menyiapkan halaman autentikasi...</p>
+        <div className="relative flex items-center justify-center">
+          <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse"></div>
+          <div className="w-12 h-12 rounded-full border-4 border-surface-container-highest border-t-primary animate-spin relative z-10" />
+        </div>
       </main>
     );
   }

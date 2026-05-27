@@ -51,7 +51,7 @@ def event_list(request):
         registered_event_ids = set()
         if request.user.is_authenticated:
             registered_event_ids = set(
-                Registration.objects.filter(id_user=request.user)
+                Registration.objects.filter(id_user=request.user, paid=True)
                 .values_list("id_event__id_event", flat=True)
             )
 
@@ -88,7 +88,13 @@ def event_detail(request, id):
         return JsonResponse({"error": "Not found"}, status=404)
 
     if request.method == "GET":
-        return JsonResponse(build_event(request, e))
+        registered_event_ids = set()
+        if request.user.is_authenticated:
+            registered_event_ids = set(
+                Registration.objects.filter(id_user=request.user, paid=True)
+                .values_list("id_event__id_event", flat=True)
+            )
+        return JsonResponse(build_event(request, e, registered_event_ids))
 
     elif request.method == "POST":
         try:
@@ -167,7 +173,7 @@ def event_register(request, id):
 
 # READ SEMUA REGISTRASI (ADMIN)
 def get_participants(request):
-    registrations = Registration.objects.select_related('id_user', 'id_event')
+    registrations = Registration.objects.filter(paid=True).select_related('id_user', 'id_event')
 
     data = [
         {
@@ -203,7 +209,7 @@ def my_events(request):
         return JsonResponse({"error": "Login terlebih dahulu"}, status=401)
 
     registrations = Registration.objects.filter(
-        id_user=request.user
+        id_user=request.user, paid=True
     ).select_related('id_event')
 
     data = [

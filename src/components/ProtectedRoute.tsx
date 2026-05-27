@@ -9,12 +9,9 @@ export default function ProtectedRoute() {
   if (isLoading) {
     return (
       <main className="min-h-screen bg-surface flex items-center justify-center px-6">
-        <div className="max-w-md text-center">
-          <div className="w-14 h-14 mx-auto rounded-2xl signature-gradient mb-6 animate-pulse" />
-          <h1 className="text-2xl font-bold text-on-surface mb-2">Memeriksa sesi aman Anda</h1>
-          <p className="text-on-surface-variant">
-            Kami sedang memastikan akun yang aktif masih valid sebelum membuka area member.
-          </p>
+        <div className="relative flex items-center justify-center">
+          <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse"></div>
+          <div className="w-12 h-12 rounded-full border-4 border-surface-container-highest border-t-primary animate-spin relative z-10" />
         </div>
       </main>
     );

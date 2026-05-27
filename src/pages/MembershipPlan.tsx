@@ -19,20 +19,14 @@ export default function MembershipPlan() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [notification, setNotification] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [payingPlanId, setPayingPlanId] = useState<string | null>(null);
 
-  
   // Editing state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState('');
   const [editName, setEditName] = useState('');
   const [editDuration, setEditDuration] = useState('');
   
-  // Adding state
-  const [isAdding, setIsAdding] = useState(false);
-  const [newPlanName, setNewPlanName] = useState('');
-  const [newPlanPrice, setNewPlanPrice] = useState('');
-  const [newPlanDuration, setNewPlanDuration] = useState('');
+  // Adding and Deleting have been disabled as per requirements
 
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -71,25 +65,12 @@ export default function MembershipPlan() {
     fetchPlans();
   }, []);
 
-  const handleDeletePlan = async (id: string, name: string) => {
-    if (confirm(`Are you sure you want to delete the ${name} plan?`)) {
-      try {
-        await apiRequest('/api/membership/plans/', {
-          method: 'DELETE',
-          body: { id }
-        });
-        setPlans(plans.filter(p => p.id !== id));
-        showNotification(`${name} plan has been successfully deleted.`);
-      } catch (err) {
-        showNotification('Failed to delete plan.');
-      }
-    }
-  };
+  // Delete function removed
 
   const handleEditClick = (plan: Plan) => {
     setEditingId(plan.id);
     setEditName(plan.name);
-    setEditPrice(plan.price);
+    setEditPrice(plan.price.replace(/\D/g, ''));
     setEditDuration(plan.duration);
   };
 
@@ -108,72 +89,7 @@ export default function MembershipPlan() {
     }
   };
 
-  const handleAddPlan = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPlanName || !newPlanPrice) return;
-    
-    try {
-      const data = await apiRequest<{plan: Plan}>('/api/membership/plans/', {
-        method: 'POST',
-        body: { name: newPlanName, price: newPlanPrice, duration: newPlanDuration || '12' }
-      });
-      
-      setPlans([...plans, data.plan]);
-      setIsAdding(false);
-      setNewPlanName('');
-      setNewPlanPrice('');
-      setNewPlanDuration('');
-      showNotification('Plan created successfully.');
-    } catch (err) {
-      showNotification('Failed to create plan.');
-    }
-  };
-
-  const handleSubscribe = async (plan: Plan) => {
-    if (payingPlanId) return;
-    setPayingPlanId(plan.id);
-
-    try {
-      const baseUrl = window.location.origin;
-      const data = await apiRequest<{ snap_token?: string; redirect_url?: string; order_id: string }>('/api/payment/membership/', {
-        method: 'POST',
-        body: {
-          plan_id: plan.id,
-          finish_url: `${baseUrl}/payment/finish`,
-          unfinish_url: `${baseUrl}/payment/unfinish`,
-          error_url: `${baseUrl}/payment/error`,
-        },
-      });
-
-      if (data.snap_token) {
-        window.snap.pay(data.snap_token, {
-          onSuccess: () => {
-            navigate(`/payment/finish?order_id=${data.order_id}&transaction_status=settlement`);
-          },
-          onPending: () => {
-            navigate(`/payment/unfinish?order_id=${data.order_id}`);
-          },
-          onError: () => {
-            navigate(`/payment/error?order_id=${data.order_id}`);
-          },
-          onClose: () => {
-            navigate(`/payment/unfinish?order_id=${data.order_id}`);
-          },
-        });
-        return;
-      }
-
-      if (data.redirect_url) {
-        window.location.href = data.redirect_url;
-        return;
-      }
-
-      throw new Error('Transaksi tidak memiliki Snap token yang bisa dilanjutkan.');
-    } catch (err: any) {
-      showNotification(err?.message || 'Gagal memulai pembayaran');
-      setPayingPlanId(null);
-    }
-  };
+  // Add function removed
 
   return (
     <PageTransition>
@@ -200,13 +116,6 @@ export default function MembershipPlan() {
                 <h1 className="text-3xl md:text-4xl font-extrabold text-on-surface tracking-tight mb-2">Membership Plans</h1>
                 <p className="text-on-surface-variant font-medium">Manage membership tiers, pricing, and benefits.</p>
               </div>
-              <button 
-                onClick={() => setIsAdding(true)}
-                className="px-6 py-3 signature-gradient text-white font-bold rounded-xl ambient-shadow hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-              >
-                <Plus className="w-5 h-5" />
-                Add New Plan
-              </button>
             </motion.header>
 
             <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -237,9 +146,9 @@ export default function MembershipPlan() {
                             />
                           </div>
                           <div>
-                            <label className="text-xs font-bold uppercase tracking-widest text-secondary mb-1 block">Price</label>
+                            <label className="text-xs font-bold uppercase tracking-widest text-secondary mb-1 block">Price (Rp)</label>
                             <input 
-                              type="text" 
+                              type="number" 
                               value={editPrice}
                               onChange={(e) => setEditPrice(e.target.value)}
                               className="w-full px-4 py-2 bg-surface-container-low border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary/20 outline-none font-bold text-on-surface"
@@ -272,32 +181,12 @@ export default function MembershipPlan() {
                             <span className="text-on-surface-variant font-medium">/ {plan.duration} {plan.duration === '1' ? 'month' : 'months'}</span>
                           </div>
                           
-                          {/* Subscribe button */}
-                          <button
-                            onClick={() => handleSubscribe(plan)}
-                            disabled={payingPlanId === plan.id}
-                            className="w-full py-3 mb-3 signature-gradient text-white font-bold rounded-lg hover:brightness-110 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                          >
-                            {payingPlanId === plan.id ? (
-                              <><Loader2 className="w-4 h-4 animate-spin" /> Memproses...</>
-                            ) : (
-                              <><Crown className="w-4 h-4" /> Subscribe</>
-                            )}
-                          </button>
-
                           <div className="flex gap-2 w-full mt-auto">
                             <button 
                               onClick={() => handleEditClick(plan)}
                               className="flex-1 py-2 bg-surface border border-surface-container-highest text-primary font-bold rounded-lg hover:bg-primary/5 hover:border-primary/30 transition-all flex items-center justify-center gap-2 text-sm"
                             >
                               <Edit2 className="w-4 h-4" /> Edit
-                            </button>
-                            <button 
-                              onClick={() => handleDeletePlan(plan.id, plan.name)}
-                              className="px-3 py-2 bg-red-50 border border-red-100 text-red-600 font-bold rounded-lg hover:bg-red-100 transition-all flex items-center justify-center"
-                              title="Delete Plan"
-                            >
-                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </div>
@@ -328,87 +217,7 @@ export default function MembershipPlan() {
         )}
       </AnimatePresence>
 
-      {/* Add New Plan Modal */}
-      <AnimatePresence>
-        {isAdding && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-              onClick={() => setIsAdding(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-surface border border-surface-container-highest rounded-3xl p-8 w-full max-w-md shadow-2xl"
-            >
-              <div className="flex items-center justify-between mb-8">
-                <h2 className="text-2xl font-bold text-on-surface flex items-center gap-2">
-                  <CreditCard className="w-6 h-6 text-primary" />
-                  Add Plan
-                </h2>
-                <button 
-                  onClick={() => setIsAdding(false)} 
-                  className="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant transition-colors"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
 
-              <form onSubmit={handleAddPlan} className="space-y-6">
-                <div className="space-y-2 group">
-                  <label className="text-xs font-bold uppercase tracking-widest text-secondary group-focus-within:text-primary transition-colors">Plan Name</label>
-                  <input 
-                    type="text" 
-                    value={newPlanName}
-                    onChange={(e) => setNewPlanName(e.target.value)}
-                    placeholder="e.g. Platinum Access" 
-                    className="w-full px-4 py-4 bg-surface-container-low border border-surface-container-highest rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant/50 outline-none hover:border-primary/30"
-                    required
-                  />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2 group">
-                    <label className="text-xs font-bold uppercase tracking-widest text-secondary group-focus-within:text-primary transition-colors">Pricing</label>
-                    <input 
-                      type="text" 
-                      value={newPlanPrice}
-                      onChange={(e) => setNewPlanPrice(e.target.value)}
-                      placeholder="e.g. $15,000" 
-                      className="w-full px-4 py-4 bg-surface-container-low border border-surface-container-highest rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant/50 outline-none hover:border-primary/30"
-                      required
-                    />
-                  </div>
-                  
-                  <div className="space-y-2 group">
-                    <label className="text-xs font-bold uppercase tracking-widest text-secondary group-focus-within:text-primary transition-colors">Duration (Months)</label>
-                    <input 
-                      type="number" 
-                      value={newPlanDuration}
-                      onChange={(e) => setNewPlanDuration(e.target.value)}
-                      placeholder="e.g. 12" 
-                      className="w-full px-4 py-4 bg-surface-container-low border border-surface-container-highest rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant/50 outline-none hover:border-primary/30"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <button 
-                  type="submit" 
-                  className="w-full py-4 mt-4 signature-gradient text-white font-bold rounded-xl ambient-shadow active:scale-[0.98] transition-transform hover:brightness-110 flex items-center justify-center gap-2"
-                >
-                  <Plus className="w-5 h-5" />
-                  Create Plan
-                </button>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </PageTransition>
   );
 }

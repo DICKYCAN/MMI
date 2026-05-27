@@ -25,7 +25,7 @@ interface EventInfo {
 export default function EventRegister() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
 
   const [userData, setUserData] = useState<UserData | null>(null);
   const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
@@ -38,9 +38,18 @@ export default function EventRegister() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem("token");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        
         const [userRes, eventRes] = await Promise.all([
-          fetch(`/api/events/register/${id}/`, { credentials: 'include' }).then(r => r.json()),
-          fetch(`/api/events/${id}/`, { credentials: 'include' }).then(r => r.json()),
+          fetch(`/api/events/register/${id}/`, { headers }).then(r => {
+            if (!r.ok) throw new Error("Gagal mengambil data user");
+            return r.json();
+          }),
+          fetch(`/api/events/${id}/`, { headers }).then(r => {
+            if (!r.ok) throw new Error("Gagal mengambil data event");
+            return r.json();
+          }),
         ]);
         setUserData(userRes);
         setEventInfo(eventRes);
@@ -66,6 +75,16 @@ export default function EventRegister() {
     setPaying(true);
 
     try {
+      if (userData) {
+        await updateProfile({
+          fullName: userData.full_name,
+          email: userData.email,
+          phoneNumber: userData.phone,
+          institution: userData.institution,
+          address: userData.address,
+        });
+      }
+
       // Build callback URLs dynamically (works with ngrok)
       const baseUrl = window.location.origin;
 
@@ -110,7 +129,12 @@ export default function EventRegister() {
 
       throw new Error('Transaksi tidak memiliki Snap token yang bisa dilanjutkan.');
     } catch (err: any) {
-      alert(err?.message || 'Gagal memulai pembayaran');
+      if (err?.message?.includes('sudah terdaftar') || err?.message?.includes('bayar')) {
+        alert('Anda sudah mendaftar pada event ini.');
+        navigate('/member-dashboard');
+      } else {
+        alert(err?.message || 'Gagal memulai pembayaran');
+      }
       setPaying(false);
     }
   };
@@ -152,8 +176,8 @@ export default function EventRegister() {
                 </label>
                 <input
                   value={userData?.full_name || ''}
-                  disabled
-                  className="w-full px-4 py-3 bg-surface-container-low rounded-xl text-on-surface border border-surface-container-highest opacity-70 cursor-not-allowed"
+                  onChange={(e) => setUserData(prev => prev ? { ...prev, full_name: e.target.value } : null)}
+                  className="w-full px-4 py-3 bg-surface border border-surface-container-highest rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                 />
               </div>
 
@@ -176,8 +200,8 @@ export default function EventRegister() {
                 </label>
                 <input
                   value={userData?.phone || ''}
-                  disabled
-                  className="w-full px-4 py-3 bg-surface-container-low rounded-xl text-on-surface border border-surface-container-highest opacity-70 cursor-not-allowed"
+                  onChange={(e) => setUserData(prev => prev ? { ...prev, phone: e.target.value } : null)}
+                  className="w-full px-4 py-3 bg-surface border border-surface-container-highest rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                 />
               </div>
 
@@ -188,8 +212,8 @@ export default function EventRegister() {
                 </label>
                 <input
                   value={userData?.institution || ''}
-                  disabled
-                  className="w-full px-4 py-3 bg-surface-container-low rounded-xl text-on-surface border border-surface-container-highest opacity-70 cursor-not-allowed"
+                  onChange={(e) => setUserData(prev => prev ? { ...prev, institution: e.target.value } : null)}
+                  className="w-full px-4 py-3 bg-surface border border-surface-container-highest rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                 />
               </div>
 
@@ -200,9 +224,9 @@ export default function EventRegister() {
                 </label>
                 <textarea
                   value={userData?.address || ''}
-                  disabled
+                  onChange={(e) => setUserData(prev => prev ? { ...prev, address: e.target.value } : null)}
                   rows={3}
-                  className="w-full px-4 py-3 bg-surface-container-low rounded-xl text-on-surface border border-surface-container-highest opacity-70 cursor-not-allowed resize-none"
+                  className="w-full px-4 py-3 bg-surface border border-surface-container-highest rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 transition-all outline-none resize-y"
                 />
               </div>
 

@@ -127,8 +127,6 @@ def attach_program_cover(program, uploaded_file):
         return None
 
     try:
-        if program.cover_image:
-            safe_delete_file_field(program.cover_image, 'certification program cover')
         program.cover_image = uploaded_file
         program.save(update_fields=['cover_image'])
         return None

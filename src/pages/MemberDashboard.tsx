@@ -185,9 +185,25 @@ export default function MemberDashboard() {
 
       setResumingOrderId(null);
       window.alert('Pembayaran ini tidak bisa dilanjutkan.');
-    } catch (error) {
+    } catch (error: any) {
       setResumingOrderId(null);
-      window.alert(getApiErrorMessage(error));
+      const errMsg = String(error?.message || error).toLowerCase();
+      
+      // If the API returns an error indicating the Midtrans transaction doesn't exist or is expired
+      if (errMsg.includes("doesn't exist") || errMsg.includes("tidak ditemukan") || errMsg.includes("not found") || errMsg.includes("expire") || errMsg.includes("kadaluarsa") || errMsg.includes("404")) {
+        setAllTransactions(prev => prev.map(tx => 
+          tx.order_id === orderId ? { ...tx, status: 'expire', can_resume: false } : tx
+        ));
+        window.alert('Pembayaran ini sudah melewati batas waktu atau tidak ditemukan di sistem. Status telah diperbarui.');
+      } else {
+        // Fallback to getApiErrorMessage if available, otherwise just use error string
+        try {
+          // @ts-ignore
+          window.alert(typeof getApiErrorMessage === 'function' ? getApiErrorMessage(error) : errMsg);
+        } catch(e) {
+          window.alert(errMsg);
+        }
+      }
     }
   };
 
@@ -501,9 +517,9 @@ export default function MemberDashboard() {
                 <button onClick={() => setIsTxModalOpen(false)} className="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant transition-colors"><X className="w-6 h-6" /></button>
               </div>
               <div className="flex-1 overflow-y-auto space-y-4 pr-2 -mr-2">
-                {allTransactions.length === 0 ? (
+                {prioritizedTransactions.length === 0 ? (
                   <p className="text-center text-on-surface-variant py-8">Belum ada transaksi.</p>
-                ) : allTransactions.map((tx) => {
+                ) : prioritizedTransactions.map((tx) => {
                   const isResumable = tx.status === 'pending' && tx.can_resume;
                   return (
                   <div
