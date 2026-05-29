@@ -101,6 +101,8 @@ def get_account_from_payload(payload):
 
 def apply_transaction_payload(transaction, payload, allow_amount=True, allow_source=False):
     account = get_account_from_payload(payload)
+    if account.account_type == FinancialAccount.AccountType.EQUITY:
+        raise ValueError('Akun ekuitas dihitung otomatis dan tidak dapat diinput manual.')
     transaction.account = account
     transaction.transaction_type = payload.get('transaction_type') or payload.get('transactionType') or transaction_type_for_account(account)
     transaction.subcategory = str(payload.get('subcategory') or '').strip()

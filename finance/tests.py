@@ -1,3 +1,5 @@
+import json
+
 from decimal import Decimal
 from datetime import timedelta
 
@@ -255,3 +257,40 @@ class FinanceReportTests(TestCase):
 
         self.assertEqual(profit_loss['laba_sebelum_pajak'], Decimal('50000'))
         self.assertEqual(position['retained_earnings'], profit_loss['laba_sebelum_pajak'])
+
+
+class FinanceTransactionTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.staff = user_model.objects.create_user(
+            email='finance-transaction-admin@example.com',
+            username='finance_transaction_admin',
+            full_name='Finance Transaction Admin',
+            password='Password12345',
+            is_staff=True,
+        )
+
+    def test_staff_cannot_create_manual_equity_transaction(self):
+        FinancialAccount.objects.create(
+            code='3102',
+            name='Modal MMI',
+            account_type=FinancialAccount.AccountType.EQUITY,
+        )
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            '/api/finance/transactions/',
+            data=json.dumps({
+                'transactionDate': timezone.localdate().isoformat(),
+                'accountCode': '3102',
+                'subcategory': 'Modal MMI',
+                'description': 'Input ekuitas manual',
+                'amount': '100000',
+                'transactionType': FinancialTransaction.TransactionType.ADJUSTMENT,
+            }),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Akun ekuitas dihitung otomatis', response.json()['message'])
+        self.assertFalse(FinancialTransaction.objects.exists())

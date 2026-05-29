@@ -131,7 +131,6 @@ const accountGroupOptions: Record<ReportType, { value: AccountGroup; label: stri
   financial_position: [
     { value: 'asset', label: 'Aset', accountType: 'asset' },
     { value: 'liability', label: 'Liabilitas', accountType: 'liability' },
-    { value: 'equity', label: 'Ekuitas', accountType: 'equity' },
   ],
 };
 
