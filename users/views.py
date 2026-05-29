@@ -96,6 +96,13 @@ def serialize_membership(user):
     }
 
 def serialize_user(user):
+    finance_admin_emails = getattr(settings, 'FINANCE_ADMIN_EMAILS', set())
+    is_admin = bool(
+        user.is_staff
+        or user.is_superuser
+        or (user.email and user.email.lower() in finance_admin_emails)
+    )
+
     return {
         'idUser': str(user.id_user),
         'username': user.username,
@@ -106,6 +113,7 @@ def serialize_user(user):
         'address': user.address or '',
         'joinedAt': user.date_joined.isoformat(),
         'membership': serialize_membership(user),
+        'isAdmin': is_admin,
     }
 
 def configure_session(request, remember_me):
@@ -129,11 +137,6 @@ def csrf_view(request):
 def me_view(request):
     if not request.user.is_authenticated:
         return JsonResponse({'authenticated': False, 'user': None})
-    try:
-        from payment.views import sync_pending_payments_for_user
-        sync_pending_payments_for_user(request.user)
-    except Exception:
-        pass
     return JsonResponse({'authenticated': True, 'user': serialize_user(request.user)})
 
 @require_POST
@@ -225,11 +228,6 @@ def profile_view(request):
         return JsonResponse({'message': 'Anda harus login terlebih dahulu.'}, status=401)
 
     if request.method == 'GET':
-        try:
-            from payment.views import sync_pending_payments_for_user
-            sync_pending_payments_for_user(request.user)
-        except Exception:
-            pass
         return JsonResponse({'user': serialize_user(request.user)})
 
     form = ProfileUpdateForm(parse_request_data(request), instance=request.user)

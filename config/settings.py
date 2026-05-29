@@ -4,21 +4,31 @@ from pathlib import Path
 
 import dj_database_url
 from dotenv import load_dotenv
-
-load_dotenv()
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / '.env')
+
+
+def env_bool(name, default=False):
+    return os.environ.get(name, str(default)).lower() in ('1', 'true', 'yes', 'on')
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-x9gqg9&#s7)o61l7e)1_z%ps7om%d^-+#$1ib7(q=s66zj)z8)')
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
+DEBUG = env_bool('DEBUG', True)
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.environ.get('SECRET_KEY') or os.environ.get('SECRET')
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'django-insecure-x9gqg9&#s7)o61l7e)1_z%ps7om%d^-+#$1ib7(q=s66zj)z8)'
+    else:
+        raise ImproperlyConfigured('SECRET_KEY environment variable is required when DEBUG=False.')
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -61,16 +71,19 @@ INSTALLED_APPS = [
     'event',
     'certification',
     'payment',
+    'finance',
     'django_cleanup.apps.CleanupConfig',
 ]
 
 MIDTRANS_SERVER_KEY = os.environ.get('MIDTRANS_SERVER_KEY', os.environ.get('SECRET', ''))
 MIDTRANS_CLIENT_KEY = os.environ.get('MIDTRANS_CLIENT_KEY', os.environ.get('VITE_PUBLIC_CLIENT', ''))
-MIDTRANS_IS_PRODUCTION = os.environ.get('MIDTRANS_IS_PRODUCTION', 'False').lower() == 'true'
+MIDTRANS_IS_PRODUCTION = env_bool('MIDTRANS_IS_PRODUCTION', False)
+FRONTEND_BASE_URL = os.environ.get('FRONTEND_BASE_URL', os.environ.get('VITE_FRONTEND_BASE_URL', 'http://localhost:3000'))
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -104,13 +117,16 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-SUPABASE_DB_URL = os.environ.get('SUPABASE_DB_URL')
-if not SUPABASE_DB_URL:
-    raise ValueError("SUPABASE_DB_URL environment variable is required to use Supabase.")
+DATABASE_URL = os.environ.get('SUPABASE_DB_URL') or os.environ.get('DATABASE_URL')
+if not DATABASE_URL:
+    if DEBUG:
+        DATABASE_URL = f"sqlite:///{BASE_DIR / 'dev.sqlite3'}"
+    else:
+        raise ValueError('SUPABASE_DB_URL or DATABASE_URL environment variable is required when DEBUG=False.')
 
-if not os.environ.get('SUPABASE_STORAGE_URL') and SUPABASE_DB_URL:
+if not os.environ.get('SUPABASE_STORAGE_URL') and DATABASE_URL.startswith(('postgres://', 'postgresql://')):
     import re
-    match = re.search(r'postgres\.([a-z0-9]+)[:@]', SUPABASE_DB_URL)
+    match = re.search(r'postgres\.([a-z0-9]+)[:@]', DATABASE_URL)
     if match:
         project_ref = match.group(1)
         os.environ['SUPABASE_STORAGE_URL'] = f"https://{project_ref}.supabase.co"
@@ -118,12 +134,12 @@ if not os.environ.get('SUPABASE_STORAGE_URL') and SUPABASE_DB_URL:
 
 DATABASES = {
     'default': dj_database_url.parse(
-        SUPABASE_DB_URL,
+        DATABASE_URL,
         conn_max_age=600,
         conn_health_checks=True,
     )
 }
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = env_bool('DJANGO_CORS_ALLOW_ALL_ORIGINS', False)
 
 CORS_ALLOW_CREDENTIALS = True
 
@@ -154,6 +170,7 @@ USE_TZ = True
 
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 USE_LOCAL_MEDIA_FILES = os.environ.get('USE_LOCAL_MEDIA_FILES', 'False').lower() == 'true'
@@ -161,11 +178,24 @@ USE_LOCAL_MEDIA_FILES = os.environ.get('USE_LOCAL_MEDIA_FILES', 'False').lower()
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.CustomUser'
 
+FINANCE_ADMIN_EMAILS = {
+    email.strip().lower()
+    for email in os.environ.get('FINANCE_ADMIN_EMAILS', '').split(',')
+    if email.strip()
+}
+
 REMEMBER_ME_SESSION_AGE = int(os.environ.get('REMEMBER_ME_SESSION_AGE', 60 * 60 * 24 * 30))
 SESSION_COOKIE_AGE = REMEMBER_ME_SESSION_AGE
 SESSION_SAVE_EVERY_REQUEST = True
-SESSION_COOKIE_SAMESITE = 'Lax'
-CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = os.environ.get('SESSION_COOKIE_SAMESITE', 'Lax')
+CSRF_COOKIE_SAMESITE = os.environ.get('CSRF_COOKIE_SAMESITE', 'Lax')
+SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', not DEBUG)
+CSRF_COOKIE_SECURE = env_bool('CSRF_COOKIE_SECURE', not DEBUG)
+SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', not DEBUG)
+SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', 31536000 if not DEBUG else 0))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool('SECURE_HSTS_INCLUDE_SUBDOMAINS', not DEBUG)
+SECURE_HSTS_PRELOAD = env_bool('SECURE_HSTS_PRELOAD', not DEBUG)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 if DEBUG:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
@@ -198,6 +228,18 @@ if os.environ.get('SUPABASE_STORAGE_URL') and os.environ.get('SUPABASE_SERVICE_R
             },
         },
         'staticfiles': {
-            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        },
+    }
+else:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'public_media': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
         },
     }

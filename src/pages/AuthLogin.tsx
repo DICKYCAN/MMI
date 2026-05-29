@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 import PageTransition from '../components/PageTransition';
 import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage } from '../lib/api';
-import imglogin from '../assets/login.png'
+import imglogin from '../assets/login.webp'
 
 export default function AuthLogin() {
   const navigate = useNavigate();
@@ -71,6 +71,7 @@ export default function AuthLogin() {
                 src={imglogin}
                 alt="Abstract marble architecture"
                 className="w-full h-full object-cover"
+                decoding="async"
                 referrerPolicy="no-referrer"
               />
               <div className="absolute inset-0 bg-primary/40 mix-blend-overlay" />

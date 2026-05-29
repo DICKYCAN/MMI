@@ -3,7 +3,7 @@ import { Plus, Edit2, MapPin, Calendar, X, Save, Image as ImageIcon, CreditCard,
 import { motion, AnimatePresence } from 'motion/react';
 import PageTransition from '../components/PageTransition';
 import Sidebar from '../components/AppSidebar';
-import * as XLSX from 'xlsx';
+import { apiRequest } from '../lib/api';
 
 interface EventData {
   id: number;
@@ -81,11 +81,7 @@ export default function ManageEvents() {
   // ─── Fetch Events ───────────────────────────────────────────
   const fetchEvents = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/events/", {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      const data = await res.json();
+      const data = await apiRequest<any[]>('/api/events/');
       const mapped = data.map((item: any) => ({
         id: item.id,
         title: item.title,
@@ -113,11 +109,7 @@ export default function ManageEvents() {
   // ─── Fetch Participants ─────────────────────────────────────
   const fetchParticipants = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/events/participants/", {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      const data = await res.json();
+      const data = await apiRequest<ParticipantData[]>('/api/events/participants/');
       setParticipants(data);
     } catch (err) {
       console.error("Fetch participants error:", err);
@@ -156,23 +148,22 @@ export default function ManageEvents() {
       };
     });
 
-    const ws = XLSX.utils.json_to_sheet(rows);
-
-    // Auto column width
-    const colWidths = [
-      { wch: 30 }, // Nama Peserta
-      { wch: 35 }, // Email
-      { wch: 40 }, // Event
-      { wch: 22 }, // Tanggal Registrasi
-      { wch: 15 }, // Status
-    ];
-    ws['!cols'] = colWidths;
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Participants');
-
+    const headers = ['Nama Peserta', 'Email', 'Event', 'Tanggal Registrasi', 'Status'];
+    const escapeCsv = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const csv = [
+      headers.map(escapeCsv).join(','),
+      ...rows.map((row) => headers.map((header) => escapeCsv(row[header as keyof typeof row])).join(',')),
+    ].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
     const dateStr = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `participants_export_${dateStr}.xlsx`);
+    link.href = url;
+    link.download = `participants_export_${dateStr}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   // ─── Modal Open ──────────────────────────────────────────────
@@ -228,7 +219,6 @@ export default function ManageEvents() {
     setIsSaving(true);
 
     try {
-      const token = localStorage.getItem("token");
       const body = new FormData();
       body.append("event_name", formData.title);
       body.append("event_date", formData.date);
@@ -245,18 +235,7 @@ export default function ManageEvents() {
         ? `/api/events/${editingEvent.id}/`
         : `/api/events/`;
 
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body,
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        console.error("SAVE ERROR:", err);
-        alert(`Gagal menyimpan: ${err.error || res.statusText}`);
-        return;
-      }
+      await apiRequest(url, { method: 'POST', body });
 
       await fetchEvents();
       setIsModalOpen(false);
@@ -272,11 +251,7 @@ export default function ManageEvents() {
     if (eventToDelete === null) return;
     setIsDeleting(true);
     try {
-      const token = localStorage.getItem("token");
-      await fetch(`/api/events/${eventToDelete}/`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await apiRequest(`/api/events/${eventToDelete}/`, { method: 'DELETE' });
       await fetchEvents();
       setEventToDelete(null);
     } catch (err) {
@@ -289,10 +264,9 @@ export default function ManageEvents() {
   // ─── Participant Status ───────────────────────────────────────
   const handleParticipantStatusChange = async (participantId: string, newStatus: string) => {
     try {
-      await fetch(`/api/events/participants/${participantId}/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus })
+      await apiRequest(`/api/events/participants/${participantId}/`, {
+        method: 'POST',
+        body: { status: newStatus },
       });
       await fetchParticipants();
     } catch (err) {

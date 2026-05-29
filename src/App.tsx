@@ -24,12 +24,12 @@ const Events = lazy(() => import('./pages/Events'));
 const EventRegister = lazy(() => import('./pages/EventRegister'));
 const ManageEvents = lazy(() => import('./pages/ManageEvents'));
 const Membership = lazy(() => import('./pages/Membership'));
-const Report = lazy(() => import('./pages/Report'));
 const MembershipPlan = lazy(() => import('./pages/MembershipPlan'));
 const Certification = lazy(() => import('./pages/Certification'));
 const CertificationApply = lazy(() => import('./pages/CertificationApply'));
 const CertificationPayment = lazy(() => import('./pages/CertificationPayment'));
 const ManageCertifications = lazy(() => import('./pages/ManageCertifications'));
+const Finance = lazy(() => import('./pages/Finance'));
 const PaymentFinish = lazy(() => import('./pages/PaymentFinish'));
 const PaymentUnfinish = lazy(() => import('./pages/PaymentUnfinish'));
 const PaymentError = lazy(() => import('./pages/PaymentError'));
@@ -70,10 +70,12 @@ function AnimatedRoutes() {
             <Route path="/manage-events" element={<ManageEvents />} />
             <Route path="/membership" element={<Membership />} />
             <Route path="/membership-plan" element={<MembershipPlan/>} />
-            <Route path="/report" element={<Report />} />
             <Route path="/certification/apply/:id" element={<CertificationApply />} />
             <Route path="/payment/certification/:id" element={<CertificationPayment />} />
             <Route path="/manage-certifications" element={<ManageCertifications />} />
+            <Route path="/admin/finance" element={<Finance />} />
+            <Route path="/admin/finance/transactions" element={<Finance />} />
+            <Route path="/admin/finance/reports" element={<Finance />} />
           </Route>
         </Routes>
       </Suspense>

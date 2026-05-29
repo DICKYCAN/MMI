@@ -5,7 +5,29 @@ import { useNavigate } from 'react-router-dom';
 import PageTransition from '../components/PageTransition';
 import AppSidebar from '../components/AppSidebar';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../lib/api';
+import { apiRequest, getApiErrorMessage } from '../lib/api';
+
+interface Transaction {
+  order_id: string;
+  title: string;
+  category: string;
+  gross_amount: number;
+  status: string;
+  can_resume: boolean;
+  payment_method: string;
+  created_at: string;
+  date: string;
+}
+
+interface ResumePaymentResponse {
+  order_id: string;
+  status: string;
+  payment_method: string;
+  activated?: boolean;
+  can_resume?: boolean;
+  snap_token?: string;
+  redirect_url?: string;
+}
 
 interface CertificationRegistration {
   id: string;
@@ -211,8 +233,7 @@ export default function MemberDashboard() {
   const [allEvents, setAllEvents] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch('/api/events/myevents/', { credentials: 'include' })
-      .then(r => r.json())
+    apiRequest<any[]>('/api/events/myevents/')
       .then(data => setAllEvents(Array.isArray(data) ? data : []))
       .catch(console.error);
   }, []);

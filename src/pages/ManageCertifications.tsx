@@ -6,7 +6,6 @@ import {
   Search, Trash2, Upload, Users, X, LayoutDashboard, CreditCard,
   Image as ImageIcon, AlignLeft, BookOpen, Briefcase, Save
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
 import Sidebar from '../components/AppSidebar';
 import { apiRequest } from '../lib/api';
 
@@ -468,6 +467,19 @@ export default function ManageCertifications() {
   }
 
   function handleExportParticipants() {
+    const headers = [
+      'Nama Peserta',
+      'Email',
+      'Nomor HP',
+      'Skema',
+      'Tanggal Daftar',
+      'Status',
+      'Pembayaran',
+      'Pendidikan',
+      'Perusahaan',
+      'Jabatan',
+      'Catatan Admin',
+    ];
     const rows = filteredPendaftar.map(item => ({
       'Nama Peserta': item.nama_lengkap || item.nama,
       Email: item.email,
@@ -481,14 +493,20 @@ export default function ManageCertifications() {
       Jabatan: item.jabatan || '',
       'Catatan Admin': item.catatan_admin || '',
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [
-      { wch: 28 }, { wch: 34 }, { wch: 18 }, { wch: 36 }, { wch: 16 },
-      { wch: 22 }, { wch: 16 }, { wch: 14 }, { wch: 28 }, { wch: 22 }, { wch: 48 },
-    ];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Peserta Sertifikasi');
-    XLSX.writeFile(wb, `peserta_sertifikasi_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const escapeCsv = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const csv = [
+      headers.map(escapeCsv).join(','),
+      ...rows.map((row) => headers.map((header) => escapeCsv(row[header as keyof typeof row])).join(',')),
+    ].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `peserta_sertifikasi_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 
   return (

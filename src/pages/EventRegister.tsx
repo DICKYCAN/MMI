@@ -38,18 +38,9 @@ export default function EventRegister() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const headers = token ? { Authorization: `Bearer ${token}` } : {};
-        
         const [userRes, eventRes] = await Promise.all([
-          fetch(`/api/events/register/${id}/`, { headers }).then(r => {
-            if (!r.ok) throw new Error("Gagal mengambil data user");
-            return r.json();
-          }),
-          fetch(`/api/events/${id}/`, { headers }).then(r => {
-            if (!r.ok) throw new Error("Gagal mengambil data event");
-            return r.json();
-          }),
+          apiRequest<UserData>(`/api/events/register/${id}/`),
+          apiRequest<EventInfo>(`/api/events/${id}/`),
         ]);
         setUserData(userRes);
         setEventInfo(eventRes);

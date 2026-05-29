@@ -11,9 +11,10 @@ from django.db.models.deletion import ProtectedError
 from django.db.utils import OperationalError, ProgrammingError
 from django.http import JsonResponse
 from django.utils.dateparse import parse_date
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .models import Certification, Registration, Certificate
+from users.permissions import is_staff_user, staff_required
 
 
 FIXED_DOC_FIELDS = {
@@ -440,16 +441,17 @@ def build_pendaftaran(request, pend):
 
 
 def is_admin_user(user):
-    return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser))
+    return is_staff_user(user)
 
 
+@require_GET
 def program_list(request):
     programs = Certification.objects.all() if is_admin_user(request.user) else Certification.objects.filter(is_active=True)
     programs = programs.order_by('-created_at')
     return JsonResponse([build_program(request, p) for p in programs], safe=False)
 
 
-@csrf_exempt
+@require_http_methods(['GET', 'POST', 'DELETE'])
 def program_detail(request, id_program):
     try:
         p = Certification.objects.get(id_program=id_program)
@@ -460,6 +462,10 @@ def program_detail(request, id_program):
         if not p.is_active and not is_admin_user(request.user):
             return JsonResponse({'error': 'Program tidak ditemukan'}, status=404)
         return JsonResponse(build_program(request, p))
+
+    denied = staff_required(request)
+    if denied:
+        return denied
 
     if request.method == 'POST':
         try:
@@ -509,10 +515,11 @@ def program_detail(request, id_program):
     return JsonResponse({'error': 'Method tidak diizinkan'}, status=405)
 
 
-@csrf_exempt
+@require_POST
 def program_create(request):
-    if request.method != 'POST':
-        return JsonResponse({'error': 'Method tidak diizinkan'}, status=405)
+    denied = staff_required(request)
+    if denied:
+        return denied
 
     try:
         cover_file = request.FILES.get('cover_image')
@@ -537,10 +544,8 @@ def program_create(request):
         return JsonResponse({'error': 'Gagal menyimpan skema sertifikasi.'}, status=500)
 
 
-@csrf_exempt
+@require_POST
 def daftar(request):
-    if request.method != 'POST':
-        return JsonResponse({'error': 'Method tidak diizinkan'}, status=405)
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Login terlebih dahulu'}, status=401)
 
@@ -569,10 +574,8 @@ def daftar(request):
     }, status=201)
 
 
-@csrf_exempt
+@require_POST
 def payment_initiate(request, id_pendaftaran):
-    if request.method != 'POST':
-        return JsonResponse({'error': 'Method tidak diizinkan'}, status=405)
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Login terlebih dahulu'}, status=401)
 
@@ -593,10 +596,8 @@ def payment_initiate(request, id_pendaftaran):
     })
 
 
-@csrf_exempt
+@require_POST
 def revisi_daftar(request, id_pendaftaran):
-    if request.method != 'POST':
-        return JsonResponse({'error': 'Method tidak diizinkan'}, status=405)
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Login terlebih dahulu'}, status=401)
 
@@ -624,6 +625,7 @@ def revisi_daftar(request, id_pendaftaran):
     return JsonResponse({'id': str(pend.id_pendaftaran), 'message': 'Revisi berhasil disubmit'})
 
 
+@require_GET
 def my_pendaftaran(request):
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Login terlebih dahulu'}, status=401)
@@ -635,7 +637,12 @@ def my_pendaftaran(request):
     return JsonResponse([build_pendaftaran(request, p) for p in qs], safe=False)
 
 
+@require_GET
 def admin_pendaftaran_list(request):
+    denied = staff_required(request)
+    if denied:
+        return denied
+
     qs = Registration.objects.select_related('id_user', 'id_program').prefetch_related(
         'certificate'
     ).order_by('-tanggal_daftar')
@@ -650,8 +657,12 @@ def admin_pendaftaran_list(request):
     return JsonResponse([build_pendaftaran(request, p) for p in qs], safe=False)
 
 
-@csrf_exempt
+@require_http_methods(['GET', 'POST', 'DELETE'])
 def admin_pendaftaran_detail(request, id_pendaftaran):
+    denied = staff_required(request)
+    if denied:
+        return denied
+
     try:
         pend = Registration.objects.select_related('id_user', 'id_program').prefetch_related(
             'certificate'
@@ -708,39 +719,41 @@ def admin_pendaftaran_detail(request, id_pendaftaran):
     return JsonResponse({'error': 'Method tidak diizinkan'}, status=405)
 
 
-@csrf_exempt
+@require_GET
 def admin_sertifikat(request):
-    if request.method == 'GET':
-        q = request.GET.get('q', '')
-        qs = Certificate.objects.select_related(
-            'id_pendaftaran__id_user', 'id_pendaftaran__id_program'
-        ).order_by('-tanggal_terbit')
-        if q:
-            qs = qs.filter(nomor__icontains=q) | qs.filter(
-                id_pendaftaran__id_user__full_name__icontains=q
-            )
-        data = [
-            {
-                'id': str(s.id_sertifikat),
-                'nomor': s.nomor,
-                'nama_pemegang': s.id_pendaftaran.id_user.full_name,
-                'email': s.id_pendaftaran.id_user.email,
-                'program': s.id_pendaftaran.id_program.title,
-                'tanggal_terbit': s.tanggal_terbit.isoformat(),
-                'status': 'Selesai',
-                'file': absolute_url(request, s.file),
-            }
-            for s in qs
-        ]
-        return JsonResponse(data, safe=False)
+    denied = staff_required(request)
+    if denied:
+        return denied
 
-    return JsonResponse({'error': 'Method tidak diizinkan'}, status=405)
+    q = request.GET.get('q', '')
+    qs = Certificate.objects.select_related(
+        'id_pendaftaran__id_user', 'id_pendaftaran__id_program'
+    ).order_by('-tanggal_terbit')
+    if q:
+        qs = qs.filter(nomor__icontains=q) | qs.filter(
+            id_pendaftaran__id_user__full_name__icontains=q
+        )
+    data = [
+        {
+            'id': str(s.id_sertifikat),
+            'nomor': s.nomor,
+            'nama_pemegang': s.id_pendaftaran.id_user.full_name,
+            'email': s.id_pendaftaran.id_user.email,
+            'program': s.id_pendaftaran.id_program.title,
+            'tanggal_terbit': s.tanggal_terbit.isoformat(),
+            'status': 'Selesai',
+            'file': absolute_url(request, s.file),
+        }
+        for s in qs
+    ]
+    return JsonResponse(data, safe=False)
 
 
-@csrf_exempt
+@require_POST
 def admin_sertifikat_create(request, id_pendaftaran):
-    if request.method != 'POST':
-        return JsonResponse({'error': 'Method tidak diizinkan'}, status=405)
+    denied = staff_required(request)
+    if denied:
+        return denied
 
     try:
         pend = Registration.objects.get(id_pendaftaran=id_pendaftaran, status__in=['kompeten', 'selesai'])
@@ -781,6 +794,7 @@ def admin_sertifikat_create(request, id_pendaftaran):
     })
 
 
+@require_GET
 def verifikasi_sertifikat(request, nomor):
     try:
         s = Certificate.objects.select_related(

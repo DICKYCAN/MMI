@@ -1,13 +1,13 @@
 import hashlib
 import json
 import uuid
-import os
 import logging
 
 from calendar import monthrange
 from typing import Any
 
 from django.http import JsonResponse
+from django.conf import settings
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_GET
@@ -31,12 +31,11 @@ SUCCESSFUL_PAYMENT_STATUSES = (
 def _get_snap():
     global _snap
     if _snap is None:
-        server_key = os.getenv('MIDTRANS_SERVER_KEY', os.getenv('SECRET', ''))
-        client_key = os.getenv('MIDTRANS_CLIENT_KEY', os.getenv('VITE_PUBLIC_CLIENT', ''))
+        server_key = settings.MIDTRANS_SERVER_KEY
+        client_key = settings.MIDTRANS_CLIENT_KEY
         logger.info('Initializing Midtrans Snap (server_key=%s...)', server_key[:12] if server_key else 'EMPTY')
-        is_prod = os.getenv('MIDTRANS_IS_PRODUCTION', 'true').lower() == 'true'
         _snap = midtransclient.Snap(
-            is_production=is_prod,
+            is_production=settings.MIDTRANS_IS_PRODUCTION,
             server_key=server_key,
             client_key=client_key,
         )
@@ -44,13 +43,15 @@ def _get_snap():
 
 
 def _get_core_api():
-    server_key = os.getenv('MIDTRANS_SERVER_KEY', os.getenv('SECRET', ''))
-    is_prod = os.getenv('MIDTRANS_IS_PRODUCTION', 'true').lower() == 'true'
     return midtransclient.CoreApi(
-        is_production=is_prod,
-        server_key=server_key,
-        client_key=os.getenv('MIDTRANS_CLIENT_KEY', os.getenv('VITE_PUBLIC_CLIENT', '')),
+        is_production=settings.MIDTRANS_IS_PRODUCTION,
+        server_key=settings.MIDTRANS_SERVER_KEY,
+        client_key=settings.MIDTRANS_CLIENT_KEY,
     )
+
+
+def _frontend_callback_url(path: str) -> str:
+    return f"{settings.FRONTEND_BASE_URL.rstrip('/')}{path}"
 
 
 def _generate_order_id(prefix: str) -> str:
@@ -272,7 +273,6 @@ def sync_pending_payments_for_user(user, limit: int = 10):
 # ──────────────────────────────────────────────
 # 1) CREATE TRANSACTION — Membership
 # ──────────────────────────────────────────────
-@csrf_exempt
 @require_POST
 def create_membership_payment(request):
     if not request.user.is_authenticated:
@@ -344,9 +344,9 @@ def create_membership_payment(request):
             'phone': request.user.phone_number or '',
         },
         'callbacks': {
-            'finish': body.get('finish_url', 'http://localhost:3000/payment/finish'),
-            'unfinish': body.get('unfinish_url', 'http://localhost:3000/payment/unfinish'),
-            'error': body.get('error_url', 'http://localhost:3000/payment/error'),
+            'finish': _frontend_callback_url('/payment/finish'),
+            'unfinish': _frontend_callback_url('/payment/unfinish'),
+            'error': _frontend_callback_url('/payment/error'),
         },
     }
 
@@ -373,7 +373,6 @@ def create_membership_payment(request):
 # ──────────────────────────────────────────────
 # 2) CREATE TRANSACTION — Event Registration
 # ──────────────────────────────────────────────
-@csrf_exempt
 @require_POST
 def create_event_payment(request):
     if not request.user.is_authenticated:
@@ -471,9 +470,9 @@ def create_event_payment(request):
             'phone': request.user.phone_number or '',
         },
         'callbacks': {
-            'finish': body.get('finish_url', 'http://localhost:3000/payment/finish'),
-            'unfinish': body.get('unfinish_url', 'http://localhost:3000/payment/unfinish'),
-            'error': body.get('error_url', 'http://localhost:3000/payment/error'),
+            'finish': _frontend_callback_url('/payment/finish'),
+            'unfinish': _frontend_callback_url('/payment/unfinish'),
+            'error': _frontend_callback_url('/payment/error'),
         },
     }
 
@@ -516,7 +515,7 @@ def notification_handler(request):
     status_code = notification.get('status_code', '')
     gross_amount = notification.get('gross_amount', '')
     signature_key = notification.get('signature_key', '')
-    server_key = os.getenv('MIDTRANS_SERVER_KEY', os.getenv('SECRET', ''))
+    server_key = settings.MIDTRANS_SERVER_KEY
 
     # Verify signature: SHA512(order_id + status_code + gross_amount + server_key)
     expected_signature = hashlib.sha512(
@@ -555,6 +554,7 @@ def _activate_payment(payment: Payment):
                 membership.save(update_fields=['status'])
             logger.info('Membership %s already activated for order %s', membership.id_membership, payment.order_id)
             _cleanup_superseded_pending_payments(payment)
+            _sync_finance_payment(payment)
             return
 
         activated_at = timezone.now()
@@ -565,6 +565,7 @@ def _activate_payment(payment: Payment):
         membership.save(update_fields=['status', 'start_date', 'expiry_date'])
         logger.info('Membership %s activated for order %s', membership.id_membership, payment.order_id)
         _cleanup_superseded_pending_payments(payment)
+        _sync_finance_payment(payment)
 
     elif payment.payment_category == Payment.PaymentType.EVENT and payment.id_registration:
         registration = payment.id_registration
@@ -572,6 +573,15 @@ def _activate_payment(payment: Payment):
         registration.save(update_fields=['paid'])
         logger.info('Registration %s paid for order %s', registration.id_event_registration, payment.order_id)
         _cleanup_superseded_pending_payments(payment)
+        _sync_finance_payment(payment)
+
+
+def _sync_finance_payment(payment: Payment):
+    try:
+        from finance.services import sync_membership_and_event_payments
+        sync_membership_and_event_payments()
+    except Exception:
+        logger.warning('Failed to sync finance transaction for payment %s', payment.order_id, exc_info=True)
 
 
 def _cancel_payment(payment: Payment):
@@ -634,7 +644,6 @@ def payment_status(request, order_id):
 # ──────────────────────────────────────────────
 # 4b) CONFIRM — query Midtrans directly & update
 # ──────────────────────────────────────────────
-@csrf_exempt
 @require_POST
 def confirm_payment(request, order_id):
     """

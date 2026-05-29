@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageTransition from '../components/PageTransition';
 import TopNav from '../components/AuthTopNav';
+import { apiRequest } from '../lib/api';
 
 interface EventData {
   id: number;
@@ -28,12 +29,7 @@ export default function Events() {
 
   const fetchEvents = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/events/", {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-
-      const data = await res.json();
+      const data = await apiRequest<any[]>('/api/events/');
 
       const mapped = data.map((item: any) => ({
         id: item.id,

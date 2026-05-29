@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../lib/api';
 
 export default function PaymentFinish() {
   const [searchParams] = useSearchParams();
@@ -16,12 +17,7 @@ export default function PaymentFinish() {
   // Confirm payment status with backend (queries Midtrans directly)
   useEffect(() => {
     if (!orderId) return;
-    fetch(`/api/payment/confirm/${orderId}/`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-    })
-      .then(r => r.json())
+    apiRequest(`/api/payment/confirm/${orderId}/`, { method: 'POST' })
       .then(async () => {
         await refreshUser().catch(console.error);
         setConfirming(false);

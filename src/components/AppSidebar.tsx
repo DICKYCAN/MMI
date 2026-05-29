@@ -11,8 +11,8 @@ import {
   CreditCard,
   Menu,
   X,
-  FileText,
-  Award
+  Award,
+  WalletCards
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import mmiLogo from '../assets/mmi-logo.png';
@@ -33,12 +33,12 @@ export default function AppSidebar() {
 
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
+    { icon: WalletCards, label: 'Finance', path: '/admin/finance' },
     { icon: UserCircle, label: 'Profile Hub', path: '/profile' },
     { icon: Calendar, label: 'Events', path: '/manage-events' },
     { icon: Award, label: 'Certifications', path: '/manage-certifications' },
     { icon: Users, label: 'Membership', path: '/membership' },
     { icon: CreditCard, label: 'Membership Plan', path: '/membership-plan' },
-    { icon: FileText, label: 'Reports', path: '/report' },
   ];
 
   const initials = user?.fullName
@@ -81,7 +81,7 @@ export default function AppSidebar() {
       ) : null}
 
       <aside
-        className={`fixed md:relative top-0 h-screen bg-surface border-r border-surface-container-highest flex flex-col z-[70] transition-all duration-300 md:translate-x-0 ${
+        className={`fixed md:sticky top-0 h-screen bg-surface border-r border-surface-container-highest flex flex-col z-[70] transition-all duration-300 md:translate-x-0 ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         } ${isCollapsed ? 'md:w-20 w-72' : 'w-72 md:w-64'}`}
       >
@@ -131,7 +131,7 @@ export default function AppSidebar() {
           </div>
 
           {menuItems.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive = location.pathname === item.path || (item.path === '/admin/finance' && location.pathname.startsWith('/admin/finance'));
             return (
               <Link
                 key={item.label}

@@ -27,12 +27,11 @@ class Registration(models.Model):
     id_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='event_registrations')
     is_attended = models.BooleanField(default=False)  
     registered_at = models.DateTimeField(auto_now_add=True)
-    paid = models.BooleanField(default=True)
+    paid = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.id_user} - {self.id_event}"
 
   
     
-
 

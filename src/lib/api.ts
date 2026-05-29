@@ -17,7 +17,7 @@ export class ApiError extends Error {
   }
 }
 
-function buildApiUrl(path: string) {
+export function buildApiUrl(path: string) {
   return `${API_BASE_URL}${path}`;
 }
 
@@ -51,6 +51,38 @@ export async function ensureCsrfCookie(force = false) {
   return csrfPromise;
 }
 
+async function parseResponsePayload(response: Response) {
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    return {
+      payload: await response.json(),
+      text: '',
+    };
+  }
+
+  return {
+    payload: null,
+    text: await response.text().catch(() => ''),
+  };
+}
+
+function fallbackErrorMessage(response: Response, text: string) {
+  const lowerText = text.toLowerCase();
+  if (response.status === 403 && lowerText.includes('csrf')) {
+    return 'Sesi keamanan halaman sudah kedaluwarsa. Refresh halaman lalu coba lagi.';
+  }
+  if (response.status === 401) {
+    return 'Sesi login sudah habis. Silakan login ulang.';
+  }
+  if (response.status === 403) {
+    return 'Anda tidak memiliki akses untuk aksi ini.';
+  }
+  if (response.status >= 500) {
+    return 'Server backend sedang bermasalah. Coba ulang setelah backend direstart.';
+  }
+  return `Request gagal diproses. Status ${response.status}.`;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: Omit<RequestInit, 'body'> & { body?: JsonBody } = {},
@@ -76,7 +108,7 @@ export async function apiRequest<T>(
     }
   }
 
-  const response = await fetch(buildApiUrl(path), {
+  let response = await fetch(buildApiUrl(path), {
     ...options,
     method,
     body,
@@ -84,13 +116,35 @@ export async function apiRequest<T>(
     credentials: 'include',
   });
 
-  const contentType = response.headers.get('content-type') ?? '';
-  const payload = contentType.includes('application/json') ? await response.json() : null;
+  let { payload, text } = await parseResponsePayload(response);
+
+  if (
+    !response.ok
+    && response.status === 403
+    && text.toLowerCase().includes('csrf')
+    && !['GET', 'HEAD', 'OPTIONS'].includes(method)
+  ) {
+    await ensureCsrfCookie(true);
+    const csrfToken = getCookie('csrftoken');
+    if (csrfToken) {
+      headers.set('X-CSRFToken', csrfToken);
+    }
+    response = await fetch(buildApiUrl(path), {
+      ...options,
+      method,
+      body,
+      headers,
+      credentials: 'include',
+    });
+    const parsed = await parseResponsePayload(response);
+    payload = parsed.payload;
+    text = parsed.text;
+  }
 
   if (!response.ok) {
     throw new ApiError(
       response.status,
-      payload?.message ?? 'Terjadi kesalahan saat memproses permintaan.',
+      payload?.message ?? fallbackErrorMessage(response, text),
       payload?.errors ?? {},
     );
   }

@@ -6,11 +6,11 @@ import PageTransition from '../components/PageTransition';
 import AuthTopNav from '../components/AuthTopNav';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
-import event1 from '../assets/dokum1.png';
-import event2 from '../assets/event2.png';
-import event3 from '../assets/event3.png';
+import event1 from '../assets/dokum1.webp';
+import event2 from '../assets/event2.webp';
+import event3 from '../assets/event3.webp';
 import mmiLogo from '../assets/mmi-logo.png';
-import sertifikat from '../assets/sertifikat.png';
+import sertifikat from '../assets/sertifikat.webp';
 
 export default function Landing() {
   const location = useLocation();
@@ -188,6 +188,8 @@ export default function Landing() {
                 src={event1}
                 alt="Abstract Architecture" 
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
+                fetchPriority="high"
+                decoding="async"
                 referrerPolicy="no-referrer"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end p-8">
@@ -465,7 +467,7 @@ export default function Landing() {
                   key={index}
                   className="w-full h-full flex-shrink-0 relative"
                 >
-                  <img src={slide.image} alt={slide.title} className="w-full h-full object-cover transform scale-105 group-hover:scale-100 transition-transform duration-[10s]" />
+                  <img src={slide.image} alt={slide.title} loading="lazy" decoding="async" className="w-full h-full object-cover transform scale-105 group-hover:scale-100 transition-transform duration-[10s]" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-8 md:p-12 lg:px-24">
                     <div className="inline-block px-4 py-1.5 rounded-full bg-gold-accent text-white text-sm font-bold w-fit mb-3 shadow-md">
                       {slide.date}
@@ -517,6 +519,8 @@ export default function Landing() {
                   <img 
                     src={sertifikat}
                     alt="Sertifikat MMI" 
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-contain drop-shadow-xl group-hover:scale-[1.03] transition-transform duration-700 relative z-0"
                   />
                 </div>

@@ -1,8 +1,10 @@
 from .models import Event, Registration
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
 import json
 from django.utils.dateparse import parse_datetime
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from users.permissions import staff_required
 
 # biar gampang dh 
 def format_rupiah(value):
@@ -38,7 +40,7 @@ def build_event(request, e, registered_event_ids=None):
     }
 
 # READ ALL + CREATE EVENT
-@csrf_exempt
+@require_http_methods(["GET", "POST"])
 def event_list(request):
     if request.method == "GET":
         events = Event.objects.all().only(
@@ -60,8 +62,11 @@ def event_list(request):
             for e in events
         ], safe=False)
 
-    elif request.method == "POST":
-        e = Event.objects.create(
+    denied = staff_required(request)
+    if denied:
+        return denied
+
+    e = Event.objects.create(
             event_name=request.POST.get("event_name"),
             event_date=request.POST.get("event_date"),
             description=request.POST.get("description", ""),
@@ -71,16 +76,16 @@ def event_list(request):
             category=request.POST.get("category", ""),
             location_link=request.POST.get("location_link", ""),
             certificate_link=request.POST.get("certificate_link", ""),
-        )
+    )
 
-        if request.FILES.get("event_img"):
-            e.event_img = request.FILES.get("event_img")
-            e.save()
+    if request.FILES.get("event_img"):
+        e.event_img = request.FILES.get("event_img")
+        e.save()
 
-        return JsonResponse({"id": e.id_event, "message": "created"}, status=201)
+    return JsonResponse({"id": e.id_event, "message": "created"}, status=201)
 
 # UPDATE + DELETE EVENT
-@csrf_exempt
+@require_http_methods(["GET", "POST", "DELETE"])
 def event_detail(request, id):
     try:
         e = Event.objects.get(id_event=id)
@@ -96,7 +101,11 @@ def event_detail(request, id):
             )
         return JsonResponse(build_event(request, e, registered_event_ids))
 
-    elif request.method == "POST":
+    denied = staff_required(request)
+    if denied:
+        return denied
+
+    if request.method == "POST":
         try:
             e.event_name      = request.POST.get("event_name") or e.event_name
             e.member_price    = request.POST.get("member_price") or e.member_price
@@ -125,12 +134,12 @@ def event_detail(request, id):
             import traceback
             return JsonResponse({"error": str(ex), "trace": traceback.format_exc()}, status=400)
 
-    elif request.method == "DELETE":
+    if request.method == "DELETE":
         e.delete()
         return JsonResponse({"message": "deleted"})
 
 # CREATE REGISTRASI
-@csrf_exempt
+@require_http_methods(["GET", "POST"])
 def event_register(request, id):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Login terlebih dulu"}, status=401)
@@ -155,13 +164,11 @@ def event_register(request, id):
             "address": user.address
         })
 
-    elif request.method == "POST":
-        paid = request.POST.get("paid", "false") == "true"
-
+    if request.method == "POST":
         reg = Registration.objects.create(
             id_user=user,
             id_event=event,
-            paid=paid
+            paid=False
         )
 
         return JsonResponse({
@@ -172,7 +179,12 @@ def event_register(request, id):
     return JsonResponse({"error": "Method not allowed"}, status=405)
 
 # READ SEMUA REGISTRASI (ADMIN)
+@require_GET
 def get_participants(request):
+    denied = staff_required(request)
+    if denied:
+        return denied
+
     registrations = Registration.objects.filter(paid=True).select_related('id_user', 'id_event')
 
     data = [
@@ -191,19 +203,23 @@ def get_participants(request):
     return JsonResponse(data, safe=False)
 
 # UPDATE PRESENSI
-@csrf_exempt
+@require_POST
 def update_attendance(request, id):
-    if request.method == "POST":
-        body = json.loads(request.body)
+    denied = staff_required(request)
+    if denied:
+        return denied
 
-        reg = Registration.objects.get(id_event_registration=id)
-        reg.is_attended = body.get("status") == "Hadir"
-        reg.save()
+    body = json.loads(request.body)
 
-        return JsonResponse({"message": "updated"})
+    reg = Registration.objects.get(id_event_registration=id)
+    reg.is_attended = body.get("status") == "Hadir"
+    reg.save()
+
+    return JsonResponse({"message": "updated"})
 
 
 # EVENT HISTORY
+@require_GET
 def my_events(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Login terlebih dahulu"}, status=401)

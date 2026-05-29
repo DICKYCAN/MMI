@@ -6,6 +6,7 @@ from django.db.models import Prefetch
 
 from users.views import resolve_current_membership
 from users.models import CustomUser
+from users.permissions import staff_required
 from .models import MembershipPlan, Membership
 
 def parse_request_data(request):
@@ -39,9 +40,9 @@ def membership_plans_view(request):
         ]
         return JsonResponse({'plans': plans_data})
     
-    # We should require staff/admin for below methods ideally, but keeping it simple based on requirements
-    if not request.user.is_authenticated:
-        return JsonResponse({'message': 'Unauthorized. Akses ditolak.'}, status=403)
+    denied = staff_required(request)
+    if denied:
+        return denied
 
     data = parse_request_data(request)
     
@@ -74,8 +75,9 @@ def membership_plans_view(request):
 
 @require_GET
 def all_memberships_view(request):
-    if not request.user.is_authenticated:
-        return JsonResponse({'message': 'Unauthorized. Akses ditolak.'}, status=403)
+    denied = staff_required(request)
+    if denied:
+        return denied
         
     latest_memberships = Membership.objects.select_related('id_plan')
     users = CustomUser.objects.only(

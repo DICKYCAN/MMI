@@ -2,9 +2,13 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext';
 
-export default function ProtectedRoute() {
+interface ProtectedRouteProps {
+  requireAdmin?: boolean;
+}
+
+export default function ProtectedRoute({ requireAdmin = false }: ProtectedRouteProps) {
   const location = useLocation();
-  const { isLoading, isAuthenticated } = useAuth();
+  const { isLoading, isAuthenticated, user } = useAuth();
 
   if (isLoading) {
     return (
@@ -19,6 +23,10 @@ export default function ProtectedRoute() {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  if (requireAdmin && !user?.isAdmin) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;

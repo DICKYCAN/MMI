@@ -16,6 +16,7 @@ urlpatterns = [
     path('api/events/', include('event.urls')),
     path('api/certification/', include('certification.urls')),
     path('api/payment/', include('payment.urls')),
+    path('api/finance/', include('finance.urls')),
 ]
 
 if settings.DEBUG and settings.USE_LOCAL_MEDIA_FILES:

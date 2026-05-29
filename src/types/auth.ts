@@ -18,6 +18,7 @@ export interface AuthUser {
   address: string;
   joinedAt: string;
   membership: MembershipSummary | null;
+  isAdmin: boolean;
 }
 
 export interface SessionResponse {
