@@ -150,42 +150,39 @@ def sync_membership_and_event_payments():
 
 def sync_certification_registrations():
     try:
-        from certification.models import Registration
-        from membership.models import Membership
+        from payment.models import Payment
     except ImportError:
         return
 
-    qs = Registration.objects.select_related('id_user', 'id_program').filter(paid=True)
+    paid_statuses = [Payment.Status.SETTLEMENT, Payment.Status.CAPTURE]
+    qs = Payment.objects.select_related(
+        'id_user',
+        'id_certification_registration',
+        'id_certification_registration__id_program',
+    ).filter(
+        payment_category=Payment.PaymentType.CERTIFICATION,
+        transaction_status__in=paid_statuses,
+        id_certification_registration__paid=True,
+    )
     account = account_for_code('4021')
-    for registration in qs:
-        registered_at = registration.tanggal_daftar
-        has_active_membership = Membership.objects.filter(
-            id_user=registration.id_user,
-            status=True,
-            start_date__lte=registered_at,
-            expiry_date__gt=registered_at,
-        ).exists()
-        amount = (
-            registration.id_program.member_price
-            if has_active_membership
-            else registration.id_program.nonmember_price
-        )
-        if amount <= 0:
+    for payment in qs:
+        registration = payment.id_certification_registration
+        if not registration:
             continue
 
         FinancialTransaction.objects.get_or_create(
             source=FinancialTransaction.Source.CERTIFICATION_PAYMENT,
-            reference_type='certification.Registration',
-            reference_id=str(registration.id_pendaftaran),
+            reference_type='payment.Payment',
+            reference_id=str(payment.id_payment),
             defaults={
-                'transaction_date': registered_at.date(),
+                'transaction_date': payment.updated_at.date(),
                 'transaction_type': FinancialTransaction.TransactionType.INCOME,
                 'account': account,
                 'subcategory': 'Pendapatan Sertifikasi',
                 'description': f'Payment sertifikasi {registration.id_program.title}',
-                'amount': Decimal(amount),
+                'amount': Decimal(payment.gross_amount),
                 'is_auto_generated': True,
-                'created_by': registration.id_user,
+                'created_by': payment.id_user,
             },
         )
 

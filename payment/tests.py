@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from certification.models import Certification, Registration as CertificationRegistration
 from event.models import Event, Registration
 from finance.models import FinancialTransaction
 
@@ -39,12 +40,33 @@ class PaymentNotificationTests(TestCase):
             gross_amount=20000,
             id_registration=self.registration,
         )
+        self.cert_program = Certification.objects.create(
+            title='Skema Metrologi',
+            description='Sertifikasi personel metrologi',
+            member_price=15000,
+            nonmember_price=30000,
+            estimated_cost=30000,
+        )
+        self.cert_registration = CertificationRegistration.objects.create(
+            id_user=self.user,
+            id_program=self.cert_program,
+            paid=False,
+            payment_status='waiting_payment',
+        )
+        self.cert_payment = Payment.objects.create(
+            order_id='MMI-CERT-TEST',
+            id_user=self.user,
+            payment_category=Payment.PaymentType.CERTIFICATION,
+            gross_amount=30000,
+            id_certification_registration=self.cert_registration,
+        )
 
-    def signed_payload(self, signature_key=None, **overrides):
+    def signed_payload(self, signature_key=None, payment=None, gross_amount='20000.00', **overrides):
+        payment = payment or self.payment
         payload = {
-            'order_id': self.payment.order_id,
+            'order_id': payment.order_id,
             'status_code': '200',
-            'gross_amount': '20000.00',
+            'gross_amount': gross_amount,
             'transaction_status': Payment.Status.SETTLEMENT,
             'payment_type': 'bank_transfer',
             'transaction_id': 'midtrans-transaction-id',
@@ -87,5 +109,27 @@ class PaymentNotificationTests(TestCase):
                 source=FinancialTransaction.Source.EVENT_PAYMENT,
                 reference_id=str(self.payment.id_payment),
                 amount=20000,
+            ).exists()
+        )
+
+    def test_success_notification_marks_certification_paid_and_syncs_finance(self):
+        response = self.client.post(
+            '/api/payment/notification/',
+            data=json.dumps(self.signed_payload(payment=self.cert_payment, gross_amount='30000.00')),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.cert_payment.refresh_from_db()
+        self.cert_registration.refresh_from_db()
+        self.assertEqual(self.cert_payment.transaction_status, Payment.Status.SETTLEMENT)
+        self.assertTrue(self.cert_registration.paid)
+        self.assertEqual(self.cert_registration.payment_status, 'paid')
+        self.assertEqual(self.cert_registration.transaction_id, 'midtrans-transaction-id')
+        self.assertTrue(
+            FinancialTransaction.objects.filter(
+                source=FinancialTransaction.Source.CERTIFICATION_PAYMENT,
+                reference_id=str(self.cert_payment.id_payment),
+                amount=30000,
             ).exists()
         )

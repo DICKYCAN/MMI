@@ -576,24 +576,9 @@ def daftar(request):
 
 @require_POST
 def payment_initiate(request, id_pendaftaran):
-    if not request.user.is_authenticated:
-        return JsonResponse({'error': 'Login terlebih dahulu'}, status=401)
+    from payment.views import create_certification_payment_for_registration
 
-    try:
-        pend = Registration.objects.get(id_pendaftaran=id_pendaftaran, id_user=request.user)
-    except Registration.DoesNotExist:
-        return JsonResponse({'error': 'Pendaftaran tidak ditemukan'}, status=404)
-
-    pend.payment_status = 'waiting_payment'
-    pend.payment_url = None
-    pend.save(update_fields=['payment_status', 'payment_url'])
-
-    return JsonResponse({
-        'message': 'Payment placeholder berhasil dibuat.',
-        'registration_id': str(pend.id_pendaftaran),
-        'payment_status': pend.payment_status,
-        'payment_url': pend.payment_url,
-    })
+    return create_certification_payment_for_registration(request, id_pendaftaran)
 
 
 @require_POST

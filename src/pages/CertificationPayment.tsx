@@ -1,20 +1,23 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle, ChevronRight, CreditCard, Loader2 } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import TopNav from '../components/AuthTopNav';
 import { apiRequest } from '../lib/api';
 
 interface PaymentInitiateResponse {
-  message: string;
-  registration_id: string;
+  snap_token?: string;
+  redirect_url?: string;
+  order_id?: string;
+  gross_amount?: number;
   payment_status: string;
-  payment_url: string | null;
-  note: string;
+  reused?: boolean;
+  message?: string;
 }
 
 export default function CertificationPayment() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [payment, setPayment] = useState<PaymentInitiateResponse | null>(null);
   const [error, setError] = useState('');
@@ -27,9 +30,33 @@ export default function CertificationPayment() {
       const response = await apiRequest<PaymentInitiateResponse>(`/api/certification/payment/initiate/${id}/`, {
         method: 'POST',
       });
+
+      if (response.snap_token) {
+        window.snap.pay(response.snap_token, {
+          onSuccess: () => {
+            navigate(`/payment/finish?order_id=${response.order_id}&transaction_status=settlement`);
+          },
+          onPending: () => {
+            navigate(`/payment/unfinish?order_id=${response.order_id}`);
+          },
+          onError: () => {
+            navigate(`/payment/error?order_id=${response.order_id}`);
+          },
+          onClose: () => {
+            navigate(`/payment/unfinish?order_id=${response.order_id}`);
+          },
+        });
+        return;
+      }
+
+      if (response.redirect_url) {
+        window.location.href = response.redirect_url;
+        return;
+      }
+
       setPayment(response);
     } catch (err: any) {
-      setError(err.message || 'Gagal membuat payment placeholder.');
+      setError(err.message || 'Gagal memulai pembayaran sertifikasi.');
     } finally {
       setLoading(false);
     }
@@ -72,7 +99,9 @@ export default function CertificationPayment() {
                 <CheckCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-semibold">Pembayaran sedang menunggu proses.</p>
-                  <p className="text-xs text-green-700/80 mt-1">{payment.note}</p>
+                  <p className="text-xs text-green-700/80 mt-1">
+                    {payment.order_id ? `Order ID: ${payment.order_id}` : payment.message || 'Silakan lanjutkan pembayaran dari riwayat transaksi.'}
+                  </p>
                 </div>
               </div>
             )}

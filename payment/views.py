@@ -94,6 +94,8 @@ def _payment_queryset():
         'id_membership__id_plan',
         'id_registration',
         'id_registration__id_event',
+        'id_certification_registration',
+        'id_certification_registration__id_program',
     )
 
 
@@ -116,6 +118,7 @@ def _cancel_pending_payment_locally(payment: Payment):
 def _deduplicate_pending_payments_for_user(user):
     membership_pending_kept = False
     event_pending_kept: set[int] = set()
+    certification_pending_kept: set[str] = set()
 
     for payment in _pending_payments_for_user(user).order_by('-created_at'):
         if payment.payment_category == Payment.PaymentType.MEMBERSHIP:
@@ -125,19 +128,31 @@ def _deduplicate_pending_payments_for_user(user):
             membership_pending_kept = True
             continue
 
-        if payment.payment_category != Payment.PaymentType.EVENT:
+        if payment.payment_category == Payment.PaymentType.EVENT:
+            event_id = payment.id_registration.id_event_id if payment.id_registration_id else None
+            if event_id is None:
+                _cancel_pending_payment_locally(payment)
+                continue
+
+            if event_id in event_pending_kept:
+                _cancel_pending_payment_locally(payment)
+                continue
+
+            event_pending_kept.add(event_id)
             continue
 
-        event_id = payment.id_registration.id_event_id if payment.id_registration_id else None
-        if event_id is None:
-            _cancel_pending_payment_locally(payment)
-            continue
+        if payment.payment_category == Payment.PaymentType.CERTIFICATION:
+            registration_id = str(payment.id_certification_registration_id or '')
+            if not registration_id:
+                _cancel_pending_payment_locally(payment)
+                continue
 
-        if event_id in event_pending_kept:
-            _cancel_pending_payment_locally(payment)
-            continue
+            if registration_id in certification_pending_kept:
+                _cancel_pending_payment_locally(payment)
+                continue
 
-        event_pending_kept.add(event_id)
+            certification_pending_kept.add(registration_id)
+            continue
 
 
 def _find_reusable_pending_membership_payment(user, plan: MembershipPlan):
@@ -151,6 +166,13 @@ def _find_reusable_pending_event_payment(user, event: Event):
     return _pending_payments_for_user(user).filter(
         payment_category=Payment.PaymentType.EVENT,
         id_registration__id_event=event,
+    ).order_by('-created_at').first()
+
+
+def _find_reusable_pending_certification_payment(user, registration):
+    return _pending_payments_for_user(user).filter(
+        payment_category=Payment.PaymentType.CERTIFICATION,
+        id_certification_registration=registration,
     ).order_by('-created_at').first()
 
 
@@ -177,6 +199,18 @@ def _cancel_other_pending_event_payments(user, event: Event, exclude_payment_id=
         _cancel_pending_payment_locally(payment)
 
 
+def _cancel_other_pending_certification_payments(user, registration, exclude_payment_id=None):
+    pending_payments = _pending_payments_for_user(user).filter(
+        payment_category=Payment.PaymentType.CERTIFICATION,
+        id_certification_registration=registration,
+    )
+    if exclude_payment_id:
+        pending_payments = pending_payments.exclude(id_payment=exclude_payment_id)
+
+    for payment in pending_payments:
+        _cancel_pending_payment_locally(payment)
+
+
 def _has_newer_successful_equivalent_payment(payment: Payment) -> bool:
     successful_payments = Payment.objects.filter(
         id_user=payment.id_user,
@@ -195,6 +229,12 @@ def _has_newer_successful_equivalent_payment(payment: Payment) -> bool:
             id_registration__id_event_id=payment.id_registration.id_event_id,
         ).exists()
 
+    if payment.payment_category == Payment.PaymentType.CERTIFICATION and payment.id_certification_registration_id:
+        return successful_payments.filter(
+            payment_category=Payment.PaymentType.CERTIFICATION,
+            id_certification_registration_id=payment.id_certification_registration_id,
+        ).exists()
+
     return False
 
 
@@ -210,6 +250,14 @@ def _cleanup_superseded_pending_payments(payment: Payment):
         _cancel_other_pending_event_payments(
             payment.id_user,
             payment.id_registration.id_event,
+            exclude_payment_id=payment.id_payment,
+        )
+        return
+
+    if payment.payment_category == Payment.PaymentType.CERTIFICATION and payment.id_certification_registration_id:
+        _cancel_other_pending_certification_payments(
+            payment.id_user,
+            payment.id_certification_registration,
             exclude_payment_id=payment.id_payment,
         )
 
@@ -370,6 +418,150 @@ def create_membership_payment(request):
     })
 
 
+def _active_membership_exists(user) -> bool:
+    return Membership.objects.filter(
+        id_user=user,
+        status=True,
+    ).exclude(
+        expiry_date__lte=timezone.now(),
+    ).exists()
+
+
+def _certification_price_for_user(user, program) -> int:
+    member_price = int(program.member_price or 0)
+    nonmember_price = int(program.nonmember_price or 0)
+    estimated_cost = int(program.estimated_cost or 0)
+
+    if _active_membership_exists(user):
+        return member_price or nonmember_price or estimated_cost
+    return nonmember_price or estimated_cost
+
+
+def create_certification_payment_for_registration(request, registration_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({'message': 'Login terlebih dahulu'}, status=401)
+
+    from certification.models import Registration as CertificationRegistration
+
+    try:
+        registration = CertificationRegistration.objects.select_related('id_program').get(
+            id_pendaftaran=registration_id,
+            id_user=request.user,
+        )
+    except CertificationRegistration.DoesNotExist:
+        return JsonResponse({'message': 'Pendaftaran sertifikasi tidak ditemukan'}, status=404)
+
+    if registration.paid:
+        return JsonResponse({'message': 'Pendaftaran sertifikasi ini sudah dibayar'}, status=400)
+
+    sync_pending_payments_for_user(request.user, limit=20)
+    registration.refresh_from_db()
+    if registration.paid:
+        return JsonResponse({'message': 'Pendaftaran sertifikasi ini sudah dibayar'}, status=400)
+
+    reusable_payment = _find_reusable_pending_certification_payment(request.user, registration)
+    if reusable_payment and (reusable_payment.snap_token or reusable_payment.snap_redirect_url):
+        if registration.payment_status != 'waiting_payment' or registration.transaction_id != reusable_payment.order_id:
+            registration.payment_status = 'waiting_payment'
+            registration.transaction_id = reusable_payment.order_id
+            registration.payment_url = reusable_payment.snap_redirect_url or None
+            registration.save(update_fields=['payment_status', 'transaction_id', 'payment_url'])
+        return JsonResponse({
+            'snap_token': reusable_payment.snap_token,
+            'redirect_url': reusable_payment.snap_redirect_url,
+            'order_id': reusable_payment.order_id,
+            'gross_amount': reusable_payment.gross_amount,
+            'payment_status': registration.payment_status,
+            'reused': True,
+        })
+
+    _cancel_other_pending_certification_payments(request.user, registration)
+
+    price = _certification_price_for_user(request.user, registration.id_program)
+    if price <= 0:
+        return JsonResponse({'message': 'Harga sertifikasi belum tersedia'}, status=400)
+
+    order_id = _generate_order_id('MMI-CERT')
+
+    payment = Payment.objects.create(
+        order_id=order_id,
+        id_user=request.user,
+        payment_category=Payment.PaymentType.CERTIFICATION,
+        gross_amount=price,
+        id_certification_registration=registration,
+    )
+
+    param = {
+        'transaction_details': {
+            'order_id': order_id,
+            'gross_amount': price,
+        },
+        'item_details': [{
+            'id': str(registration.id_program.id_program)[:36],
+            'price': price,
+            'quantity': 1,
+            'name': f'Sertifikasi: {registration.id_program.title}'[:50],
+        }],
+        'customer_details': {
+            'first_name': (registration.nama_lengkap or request.user.full_name or 'User')[:20],
+            'email': request.user.email,
+            'phone': registration.nomor_hp or request.user.phone_number or '',
+        },
+        'callbacks': {
+            'finish': _frontend_callback_url('/payment/finish'),
+            'unfinish': _frontend_callback_url('/payment/unfinish'),
+            'error': _frontend_callback_url('/payment/error'),
+        },
+    }
+
+    try:
+        snap = _get_snap()
+        transaction = snap.create_transaction(param)
+    except Exception as e:
+        logger.error('Midtrans create_transaction failed: %s', e)
+        payment.delete()
+        registration.payment_status = 'pending_payment'
+        registration.transaction_id = ''
+        registration.payment_url = None
+        registration.save(update_fields=['payment_status', 'transaction_id', 'payment_url'])
+        return JsonResponse({'message': f'Gagal membuat transaksi Midtrans: {e}'}, status=502)
+
+    payment.snap_token = transaction['token']
+    payment.snap_redirect_url = transaction['redirect_url']
+    payment.save(update_fields=['snap_token', 'snap_redirect_url'])
+
+    registration.paid = False
+    registration.payment_status = 'waiting_payment'
+    registration.transaction_id = order_id
+    registration.payment_url = transaction['redirect_url']
+    registration.save(update_fields=['paid', 'payment_status', 'transaction_id', 'payment_url'])
+
+    return JsonResponse({
+        'snap_token': transaction['token'],
+        'redirect_url': transaction['redirect_url'],
+        'order_id': order_id,
+        'gross_amount': price,
+        'payment_status': registration.payment_status,
+    })
+
+
+@require_POST
+def create_certification_payment(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({'message': 'Login terlebih dahulu'}, status=401)
+
+    try:
+        body = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({'message': 'Invalid JSON'}, status=400)
+
+    registration_id = body.get('registration_id')
+    if not registration_id:
+        return JsonResponse({'message': 'registration_id is required'}, status=400)
+
+    return create_certification_payment_for_registration(request, registration_id)
+
+
 # ──────────────────────────────────────────────
 # 2) CREATE TRANSACTION — Event Registration
 # ──────────────────────────────────────────────
@@ -528,7 +720,11 @@ def notification_handler(request):
 
     try:
         payment = Payment.objects.select_related(
-            'id_membership', 'id_membership__id_plan', 'id_registration'
+            'id_membership',
+            'id_membership__id_plan',
+            'id_registration',
+            'id_certification_registration',
+            'id_certification_registration__id_program',
         ).get(order_id=order_id)
     except Payment.DoesNotExist:
         return JsonResponse({'message': 'Payment not found'}, status=404)
@@ -575,11 +771,22 @@ def _activate_payment(payment: Payment):
         _cleanup_superseded_pending_payments(payment)
         _sync_finance_payment(payment)
 
+    elif payment.payment_category == Payment.PaymentType.CERTIFICATION and payment.id_certification_registration:
+        registration = payment.id_certification_registration
+        registration.paid = True
+        registration.payment_status = 'paid'
+        registration.transaction_id = payment.midtrans_transaction_id or payment.order_id
+        registration.payment_url = payment.snap_redirect_url or registration.payment_url
+        registration.save(update_fields=['paid', 'payment_status', 'transaction_id', 'payment_url'])
+        logger.info('Certification registration %s paid for order %s', registration.id_pendaftaran, payment.order_id)
+        _cleanup_superseded_pending_payments(payment)
+        _sync_finance_payment(payment)
+
 
 def _sync_finance_payment(payment: Payment):
     try:
-        from finance.services import sync_membership_and_event_payments
-        sync_membership_and_event_payments()
+        from finance.services import sync_successful_payments
+        sync_successful_payments()
     except Exception:
         logger.warning('Failed to sync finance transaction for payment %s', payment.order_id, exc_info=True)
 
@@ -597,6 +804,15 @@ def _cancel_payment(payment: Payment):
         if not registration.paid:
             registration.delete()
             logger.info('Unpaid registration deleted for expired order %s', payment.order_id)
+
+    elif payment.payment_category == Payment.PaymentType.CERTIFICATION and payment.id_certification_registration:
+        registration = payment.id_certification_registration
+        if not registration.paid:
+            registration.payment_status = 'pending_payment'
+            registration.transaction_id = ''
+            registration.payment_url = None
+            registration.save(update_fields=['payment_status', 'transaction_id', 'payment_url'])
+            logger.info('Certification registration %s reset after failed order %s', registration.id_pendaftaran, payment.order_id)
 
 
 # ──────────────────────────────────────────────
@@ -619,7 +835,11 @@ def payment_status(request, order_id):
     if payment.transaction_status == Payment.Status.PENDING:
         try:
             payment = Payment.objects.select_related(
-                'id_membership', 'id_membership__id_plan', 'id_registration'
+                'id_membership',
+                'id_membership__id_plan',
+                'id_registration',
+                'id_certification_registration',
+                'id_certification_registration__id_program',
             ).get(order_id=order_id, id_user=request.user)
             sync_payment_with_midtrans(payment)
             payment.refresh_from_db()
@@ -656,7 +876,11 @@ def confirm_payment(request, order_id):
 
     try:
         payment = Payment.objects.select_related(
-            'id_membership', 'id_membership__id_plan', 'id_registration'
+            'id_membership',
+            'id_membership__id_plan',
+            'id_registration',
+            'id_certification_registration',
+            'id_certification_registration__id_program',
         ).get(order_id=order_id, id_user=request.user)
     except Payment.DoesNotExist:
         return JsonResponse({'message': 'Payment not found'}, status=404)
@@ -685,7 +909,11 @@ def resume_payment(request, order_id):
 
     try:
         payment = Payment.objects.select_related(
-            'id_membership', 'id_membership__id_plan', 'id_registration'
+            'id_membership',
+            'id_membership__id_plan',
+            'id_registration',
+            'id_certification_registration',
+            'id_certification_registration__id_program',
         ).get(order_id=order_id, id_user=request.user)
     except Payment.DoesNotExist:
         return JsonResponse({'message': 'Payment not found'}, status=404)
@@ -744,10 +972,19 @@ def transaction_history(request):
         elif p.payment_category == Payment.PaymentType.EVENT and p.id_registration:
             event_name = p.id_registration.id_event.event_name if p.id_registration.id_event else 'Event'
             title = f'Event: {event_name}'
+        elif p.payment_category == Payment.PaymentType.CERTIFICATION and p.id_certification_registration:
+            program_title = (
+                p.id_certification_registration.id_program.title
+                if p.id_certification_registration.id_program
+                else 'Sertifikasi'
+            )
+            title = f'Sertifikasi: {program_title}'
         elif p.payment_category == Payment.PaymentType.MEMBERSHIP:
             title = 'Membership Payment'
         elif p.payment_category == Payment.PaymentType.EVENT:
             title = 'Event Payment'
+        elif p.payment_category == Payment.PaymentType.CERTIFICATION:
+            title = 'Certification Payment'
         else:
             title = f'Payment {p.order_id}'
 

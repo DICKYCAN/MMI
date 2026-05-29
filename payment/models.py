@@ -14,6 +14,7 @@ class Payment(models.Model):
     class PaymentType(models.TextChoices):
         MEMBERSHIP = 'membership', 'Membership'
         EVENT = 'event', 'Event Registration'
+        CERTIFICATION = 'certification', 'Certification Registration'
 
     class Status(models.TextChoices):
         PENDING = 'pending', 'Pending'
@@ -45,6 +46,13 @@ class Payment(models.Model):
     )
     id_registration = models.ForeignKey(
         'event.Registration',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='payments',
+    )
+    id_certification_registration = models.ForeignKey(
+        'certification.Registration',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
