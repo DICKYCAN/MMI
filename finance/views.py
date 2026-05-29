@@ -307,10 +307,10 @@ def financial_position_view(request):
     if denied:
         return denied
     try:
-        _start_date, end_date = parse_period(request)
+        start_date, end_date = parse_period(request)
     except ValueError as exc:
         return validation_error(str(exc))
-    return JsonResponse({'report': serialize_money_map(build_financial_position_report(end_date))})
+    return JsonResponse({'report': serialize_money_map(build_financial_position_report(end_date, start_date=start_date))})
 
 
 @require_GET

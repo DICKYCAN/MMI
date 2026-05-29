@@ -39,8 +39,10 @@ PROFIT_LOSS_ROWS = {
     'biaya_lain': 48,
     'total_beban_usaha': 49,
     'laba_usaha': 50,
-    'pendapatan_non_usaha': 54,
+    'pendapatan_bunga': 52,
     'bunga_bank': 53,
+    'pendapatan_non_usaha_lainnya': 54,
+    'pendapatan_non_usaha': 55,
     'beban_non_usaha': 58,
     'beban_non_usaha_lain': 57,
     'laba_non_usaha': 59,
@@ -63,11 +65,9 @@ FINANCIAL_POSITION_ROWS = {
     'other_long_term_liability': ('AS', 74),
     'total_liabilities': ('AS', 75),
     'share_capital': ('AS', 77),
-    'paid_in_capital': ('AS', 78),
-    'retained_earnings': ('AS', 79),
-    'other_equity': ('AS', 80),
-    'total_equity': ('AS', 81),
-    'total_liabilities_equity': ('AS', 82),
+    'retained_earnings': ('AS', 78),
+    'total_equity': ('AS', 79),
+    'total_liabilities_equity': ('AS', 80),
 }
 
 
@@ -100,7 +100,7 @@ def build_coretax_workbook(start_date, end_date):
     workbook = load_workbook(TEMPLATE_PATH)
     sheet = workbook['L1D'] if 'L1D' in workbook.sheetnames else workbook.active
     profit_loss = build_profit_loss_report(start_date, end_date)
-    position = build_financial_position_report(end_date)
+    position = build_financial_position_report(end_date, start_date=start_date)
 
     set_value(sheet, 'B7', f'Periode: {start_date:%d/%m/%Y} - {end_date:%d/%m/%Y}')
     set_value(sheet, 'AD63', f'Per tanggal: {end_date:%d/%m/%Y}')

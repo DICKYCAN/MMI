@@ -284,7 +284,9 @@ export default function Finance() {
     setError('');
     try {
       const query = `?start_date=${startDate}&end_date=${endDate}`;
-      const accountsPromise = apiRequest<AccountsResponse>('/api/finance/accounts/');
+      const accountsPromise: Promise<AccountsResponse | null> = accounts.length
+        ? Promise.resolve(null)
+        : apiRequest<AccountsResponse>('/api/finance/accounts/');
       const dataPromise =
         activeTab === 'dashboard'
           ? apiRequest<DashboardResponse>(`/api/finance/dashboard/${query}`)
@@ -296,8 +298,10 @@ export default function Finance() {
             ]);
 
       const [accountsData, tabData] = await Promise.all([accountsPromise, dataPromise]);
-      setAccounts(accountsData.accounts);
-      setSubcategories(accountsData.subcategoriesByAccount);
+      if (accountsData) {
+        setAccounts(accountsData.accounts);
+        setSubcategories(accountsData.subcategoriesByAccount);
+      }
 
       if (activeTab === 'dashboard') {
         setDashboard((tabData as DashboardResponse).summary);
