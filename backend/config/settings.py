@@ -49,12 +49,28 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
         'DJANGO_CORS_ALLOWED_ORIGINS',
-        'http://localhost:3000,http://127.0.0.1:3000',
+        'http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173',
     ).split(',')
     if origin.strip()
 ]
 
 CORS_ALLOW_CREDENTIALS = True
+
+# Expose CSRF cookie header so frontend can read it on cross-origin requests
+CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken']
+
+# Allow frontend to send CSRF token in request headers
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
 
 # Application definition
 
@@ -182,8 +198,21 @@ AUTH_USER_MODEL = 'users.CustomUser'
 REMEMBER_ME_SESSION_AGE = int(os.environ.get('REMEMBER_ME_SESSION_AGE', 60 * 60 * 24 * 30))
 SESSION_COOKIE_AGE = REMEMBER_ME_SESSION_AGE
 SESSION_SAVE_EVERY_REQUEST = True
-SESSION_COOKIE_SAMESITE = os.environ.get('SESSION_COOKIE_SAMESITE', 'Lax')
-CSRF_COOKIE_SAMESITE = os.environ.get('CSRF_COOKIE_SAMESITE', 'Lax')
+
+# ---------------------------------------------------------------------------
+# Cookie SameSite / Secure settings
+# ---------------------------------------------------------------------------
+# Saat frontend & backend BERBEDA domain (cross-origin deployment),
+# cookie HARUS SameSite=None;Secure agar browser mau mengirimnya.
+# Render & Vercel keduanya HTTPS, jadi ini aman.
+# Saat DEBUG=True (local), gunakan 'Lax' agar bisa test tanpa HTTPS.
+_default_samesite = 'Lax' if DEBUG else 'None'
+SESSION_COOKIE_SAMESITE = os.environ.get('SESSION_COOKIE_SAMESITE', _default_samesite)
+CSRF_COOKIE_SAMESITE = os.environ.get('CSRF_COOKIE_SAMESITE', _default_samesite)
+
+# CSRF cookie harus bisa dibaca JS di frontend untuk dikirim sebagai header
+CSRF_COOKIE_HTTPONLY = False
+
 SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', not DEBUG)
 CSRF_COOKIE_SECURE = env_bool('CSRF_COOKIE_SECURE', not DEBUG)
 SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', not DEBUG)

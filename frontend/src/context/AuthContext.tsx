@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { apiRequest } from '../lib/api';
+import { apiRequest, ensureCsrfCookie, resetCsrfCookie } from '../lib/api';
 import type { AuthResponse, AuthUser, ForgotAccountResponse, SessionResponse } from '../types/auth';
 
 interface LoginPayload {
@@ -60,6 +60,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function loadSession() {
       try {
+        // Fetch CSRF cookie terlebih dahulu sebelum request apapun.
+        // Ini penting untuk cross-origin setup (Vercel → Render) agar
+        // cookie SameSite=None sudah tersimpan di browser sebelum POST pertama.
+        await ensureCsrfCookie();
         const session = await apiRequest<SessionResponse>('/api/auth/me/');
         if (isMounted) {
           setUser(session.user);
@@ -126,6 +130,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: 'POST',
     });
     setUser(null);
+    // Reset CSRF token agar sesi baru (login berikutnya) mendapat token segar
+    resetCsrfCookie();
   }
 
   function requestAccountRecovery(email: string) {

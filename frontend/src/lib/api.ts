@@ -45,10 +45,17 @@ export async function ensureCsrfCookie(force = false) {
   if (force || !csrfPromise) {
     csrfPromise = fetch(buildApiUrl('/api/auth/csrf/'), {
       credentials: 'include',
+      mode: 'cors',
     }).then(() => undefined);
   }
 
   return csrfPromise;
+}
+
+// Reset the CSRF promise so the next request will fetch a fresh token.
+// Call this after logout or when the session is known to be invalid.
+export function resetCsrfCookie() {
+  csrfPromise = null;
 }
 
 async function parseResponsePayload(response: Response) {
@@ -114,6 +121,7 @@ export async function apiRequest<T>(
     body,
     headers,
     credentials: 'include',
+    mode: 'cors',
   });
 
   let { payload, text } = await parseResponsePayload(response);
@@ -135,6 +143,7 @@ export async function apiRequest<T>(
       body,
       headers,
       credentials: 'include',
+      mode: 'cors',
     });
     const parsed = await parseResponsePayload(response);
     payload = parsed.payload;
