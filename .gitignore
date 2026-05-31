@@ -1,6 +1,7 @@
 node_modules/
 build/
 dist/
+staticfiles/
 coverage/
 .DS_Store
 *.log
@@ -17,3 +18,12 @@ __pycache__/
 *.pyc
 *.pyo
 venv/
+.venv/
+*.egg-info/
+
+# Django
+backend/staticfiles/
+backend/media/
+
+# OS
+Thumbs.db
