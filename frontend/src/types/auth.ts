@@ -30,6 +30,7 @@ export interface SessionResponse {
 export interface AuthResponse {
   message: string;
   user: AuthUser;
+  authToken: string;
 }
 
 export interface ForgotAccountResponse {

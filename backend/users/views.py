@@ -10,6 +10,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .forms import ForgotAccountForm, LoginForm, ProfileUpdateForm, RegisterForm, ResetPasswordForm
+from .tokens import create_auth_token
 from django.db.models import Prefetch
 from .models import CustomUser
 from membership.models import Membership, MembershipPlan
@@ -115,6 +116,15 @@ def serialize_user(user):
         'roles': roles,
     }
 
+
+def auth_payload(message, user, remember_me):
+    token_age = settings.REMEMBER_ME_SESSION_AGE if remember_me else settings.AUTH_TOKEN_SESSION_AGE
+    return {
+        'message': message,
+        'user': serialize_user(user),
+        'authToken': create_auth_token(user, token_age),
+    }
+
 def configure_session(request, remember_me):
     if remember_me:
         request.session.set_expiry(settings.REMEMBER_ME_SESSION_AGE)
@@ -153,10 +163,8 @@ def register_view(request):
     user = form.save()
     auth_login(request, user)
     configure_session(request, form.cleaned_data.get('remember_me'))
-    return JsonResponse(
-        {'message': f'Akun berhasil dibuat. Selamat datang, {user.display_name}.', 'user': serialize_user(user)},
-        status=201,
-    )
+    remember_me = form.cleaned_data.get('remember_me')
+    return JsonResponse(auth_payload(f'Akun berhasil dibuat. Selamat datang, {user.display_name}.', user, remember_me), status=201)
 
 @require_POST
 def login_view(request):
@@ -166,9 +174,8 @@ def login_view(request):
 
     auth_login(request, form.user)
     configure_session(request, form.cleaned_data.get('remember_me'))
-    return JsonResponse(
-        {'message': f'Selamat datang kembali, {form.user.display_name}.', 'user': serialize_user(form.user)}
-    )
+    remember_me = form.cleaned_data.get('remember_me')
+    return JsonResponse(auth_payload(f'Selamat datang kembali, {form.user.display_name}.', form.user, remember_me))
 
 @require_POST
 def logout_view(request):
@@ -220,9 +227,8 @@ def reset_password_view(request):
 
     auth_login(request, user)
     configure_session(request, form.cleaned_data.get('remember_me'))
-    return JsonResponse(
-        {'message': 'Password berhasil diperbarui dan Anda sudah login.', 'user': serialize_user(user)}
-    )
+    remember_me = form.cleaned_data.get('remember_me')
+    return JsonResponse(auth_payload('Password berhasil diperbarui dan Anda sudah login.', user, remember_me))
 
 @require_http_methods(['GET', 'PATCH'])
 def profile_view(request):

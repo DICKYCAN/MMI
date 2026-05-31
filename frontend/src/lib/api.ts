@@ -2,6 +2,7 @@ type ApiErrors = Record<string, string[]>;
 type JsonBody = BodyInit | Blob | FormData | URLSearchParams | Record<string, unknown> | null | undefined;
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const AUTH_TOKEN_KEY = 'mmi_auth_token';
 
 // ---------------------------------------------------------------------------
 // Backend /api/ sekarang diexempt dari CSRF (lihat config/api_csrf_exempt.py).
@@ -24,6 +25,20 @@ export class ApiError extends Error {
 
 export function buildApiUrl(path: string) {
   return `${API_BASE_URL}${path}`;
+}
+
+export function getAuthToken() {
+  return window.sessionStorage.getItem(AUTH_TOKEN_KEY) ?? window.localStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+export function setAuthToken(token: string | null, persist = false) {
+  window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  window.localStorage.removeItem(AUTH_TOKEN_KEY);
+
+  if (token) {
+    const storage = persist ? window.localStorage : window.sessionStorage;
+    storage.setItem(AUTH_TOKEN_KEY, token);
+  }
 }
 
 function isBodyInit(body: JsonBody): body is BodyInit | Blob | FormData | URLSearchParams {
@@ -73,7 +88,12 @@ export async function apiRequest<T>(
 ) {
   const method = (options.method ?? 'GET').toUpperCase();
   const headers = new Headers(options.headers ?? {});
+  const authToken = getAuthToken();
   let body: BodyInit | undefined;
+
+  if (authToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${authToken}`);
+  }
 
   if (options.body !== undefined && options.body !== null) {
     if (isBodyInit(options.body)) {
@@ -98,6 +118,10 @@ export async function apiRequest<T>(
   const { payload, text } = await parseResponsePayload(response);
 
   if (!response.ok) {
+    if (response.status === 401) {
+      setAuthToken(null);
+    }
+
     throw new ApiError(
       response.status,
       payload?.message ?? fallbackErrorMessage(response, text),

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { apiRequest } from '../lib/api';
+import { apiRequest, setAuthToken } from '../lib/api';
 import type { AuthResponse, AuthUser, ForgotAccountResponse, SessionResponse } from '../types/auth';
 
 interface LoginPayload {
@@ -63,6 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const session = await apiRequest<SessionResponse>('/api/auth/me/');
         if (isMounted) {
           setUser(session.user);
+          if (!session.authenticated) {
+            setAuthToken(null);
+          }
         }
       } catch {
         if (isMounted) {
@@ -98,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
 
+    setAuthToken(response.authToken, payload.rememberMe);
     setUser(response.user);
     return response;
   }
@@ -117,15 +121,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
 
+    setAuthToken(response.authToken, payload.rememberMe);
     setUser(response.user);
     return response;
   }
 
   async function logout() {
-    await apiRequest<{ message: string }>('/api/auth/logout/', {
-      method: 'POST',
-    });
-    setUser(null);
+    try {
+      await apiRequest<{ message: string }>('/api/auth/logout/', {
+        method: 'POST',
+      });
+    } finally {
+      setAuthToken(null);
+      setUser(null);
+    }
   }
 
   function requestAccountRecovery(email: string) {
@@ -147,6 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
 
+    setAuthToken(response.authToken, payload.rememberMe);
     setUser(response.user);
     return response;
   }

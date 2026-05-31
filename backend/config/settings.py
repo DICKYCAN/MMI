@@ -20,7 +20,7 @@ def env_bool(name, default=False):
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = env_bool('DEBUG', True)
+DEBUG = env_bool('DEBUG', not env_bool('RENDER', False))
 
 # SECRET_KEY harus berupa string acak panjang yang UNIK untuk Django.
 # Jangan reuse key dari layanan lain (Midtrans, Supabase, dll.) —
@@ -32,9 +32,13 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured('SECRET_KEY environment variable is required when DEBUG=False.')
 
+_default_allowed_hosts = ['localhost', '127.0.0.1', 'testserver']
+if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
+    _default_allowed_hosts.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
+
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver').split(',')
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', ','.join(_default_allowed_hosts)).split(',')
     if host.strip()
 ]
 
@@ -51,7 +55,10 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
         'DJANGO_CORS_ALLOWED_ORIGINS',
-        'http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173',
+        os.environ.get(
+            'FRONTEND_BASE_URL',
+            'http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173',
+        ),
     ).split(',')
     if origin.strip()
 ]
@@ -110,6 +117,7 @@ MIDDLEWARE = [
     'config.api_csrf_exempt.ApiCsrfExemptMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'users.middleware.BearerTokenAuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -202,6 +210,7 @@ AUTH_USER_MODEL = 'users.CustomUser'
 
 
 REMEMBER_ME_SESSION_AGE = int(os.environ.get('REMEMBER_ME_SESSION_AGE', 60 * 60 * 24 * 30))
+AUTH_TOKEN_SESSION_AGE = int(os.environ.get('AUTH_TOKEN_SESSION_AGE', 60 * 60 * 12))
 SESSION_COOKIE_AGE = REMEMBER_ME_SESSION_AGE
 SESSION_SAVE_EVERY_REQUEST = True
 

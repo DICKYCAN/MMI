@@ -2,7 +2,7 @@ import json
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import Client, TestCase
 
 
 class AuthFlowTests(TestCase):
@@ -47,6 +47,33 @@ class AuthFlowTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn('errors', response.json())
+
+    def test_login_token_authenticates_without_session_cookie(self):
+        user_model = get_user_model()
+        user_model.objects.create_user(
+            email='token-user@example.com',
+            username='token_user',
+            full_name='Token User',
+            password='Password12345!',
+        )
+
+        response = self.client.post(
+            '/api/auth/login/',
+            data=json.dumps({
+                'email': 'token-user@example.com',
+                'password': 'Password12345!',
+            }),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        token = response.json()['authToken']
+        fresh_client = Client(HTTP_AUTHORIZATION=f'Bearer {token}')
+
+        profile_response = fresh_client.get('/api/auth/profile/')
+
+        self.assertEqual(profile_response.status_code, 200)
+        self.assertEqual(profile_response.json()['user']['email'], 'token-user@example.com')
 
     def test_profile_requires_authenticated_user(self):
         response = self.client.patch(
