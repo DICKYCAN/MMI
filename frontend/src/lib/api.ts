@@ -3,7 +3,17 @@ type JsonBody = BodyInit | Blob | FormData | URLSearchParams | Record<string, un
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
+// ---------------------------------------------------------------------------
+// CSRF token management
+// ---------------------------------------------------------------------------
+// Di setup cross-origin (Vercel → Render), document.cookie pada halaman
+// frontend TIDAK BISA membaca cookie yang di-set oleh domain backend yang berbeda.
+// Solusi: endpoint /api/auth/csrf/ mengembalikan token di body response,
+// lalu kita simpan di memory dan kirim sebagai header X-CSRFToken.
+// ---------------------------------------------------------------------------
+
 let csrfPromise: Promise<void> | null = null;
+let csrfTokenValue: string = '';
 
 export class ApiError extends Error {
   status: number;
@@ -21,15 +31,21 @@ export function buildApiUrl(path: string) {
   return `${API_BASE_URL}${path}`;
 }
 
-function getCookie(name: string) {
+/** Fallback untuk same-origin: baca csrftoken dari document.cookie */
+function getCsrfFromCookie(): string {
   return (
     document.cookie
       .split('; ')
-      .find((cookie) => cookie.startsWith(`${name}=`))
+      .find((c) => c.startsWith('csrftoken='))
       ?.split('=')
       .slice(1)
       .join('=') ?? ''
   );
+}
+
+/** Ambil CSRF token: prioritaskan nilai dari memory, fallback ke cookie (same-origin) */
+function getActiveCsrfToken(): string {
+  return csrfTokenValue || getCsrfFromCookie();
 }
 
 function isBodyInit(body: JsonBody): body is BodyInit | Blob | FormData | URLSearchParams {
@@ -41,21 +57,38 @@ function isBodyInit(body: JsonBody): body is BodyInit | Blob | FormData | URLSea
   );
 }
 
+/**
+ * Fetch CSRF cookie & token dari backend.
+ * Backend mengembalikan token di body JSON sehingga frontend cross-origin bisa membacanya.
+ */
 export async function ensureCsrfCookie(force = false) {
   if (force || !csrfPromise) {
     csrfPromise = fetch(buildApiUrl('/api/auth/csrf/'), {
       credentials: 'include',
       mode: 'cors',
-    }).then(() => undefined);
+    })
+      .then((r) => r.json())
+      .then((data: { csrfToken?: string }) => {
+        if (data.csrfToken) {
+          csrfTokenValue = data.csrfToken;
+        }
+      })
+      .catch(() => {
+        // Jika fetch gagal, biarkan token kosong — request berikutnya akan retry
+        csrfTokenValue = '';
+      });
   }
 
   return csrfPromise;
 }
 
-// Reset the CSRF promise so the next request will fetch a fresh token.
-// Call this after logout or when the session is known to be invalid.
+/**
+ * Reset CSRF state. Panggil setelah logout agar sesi berikutnya
+ * mendapat token baru dari backend.
+ */
 export function resetCsrfCookie() {
   csrfPromise = null;
+  csrfTokenValue = '';
 }
 
 async function parseResponsePayload(response: Response) {
@@ -109,9 +142,9 @@ export async function apiRequest<T>(
 
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
     await ensureCsrfCookie();
-    const csrfToken = getCookie('csrftoken');
-    if (csrfToken) {
-      headers.set('X-CSRFToken', csrfToken);
+    const token = getActiveCsrfToken();
+    if (token) {
+      headers.set('X-CSRFToken', token);
     }
   }
 
@@ -126,16 +159,16 @@ export async function apiRequest<T>(
 
   let { payload, text } = await parseResponsePayload(response);
 
+  // Jika 403 CSRF, paksa refresh token lalu coba sekali lagi
   if (
-    !response.ok
-    && response.status === 403
-    && text.toLowerCase().includes('csrf')
-    && !['GET', 'HEAD', 'OPTIONS'].includes(method)
+    !response.ok &&
+    response.status === 403 &&
+    !['GET', 'HEAD', 'OPTIONS'].includes(method)
   ) {
     await ensureCsrfCookie(true);
-    const csrfToken = getCookie('csrftoken');
-    if (csrfToken) {
-      headers.set('X-CSRFToken', csrfToken);
+    const token = getActiveCsrfToken();
+    if (token) {
+      headers.set('X-CSRFToken', token);
     }
     response = await fetch(buildApiUrl(path), {
       ...options,

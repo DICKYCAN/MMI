@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.core.mail import send_mail
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -128,7 +129,10 @@ def json_form_response(form, message, status=400):
 @require_GET
 @ensure_csrf_cookie
 def csrf_view(request):
-    return JsonResponse({'message': 'CSRF cookie ready.'})
+    # Kembalikan token di body agar frontend cross-origin bisa membacanya.
+    # document.cookie tidak bisa dibaca lintas domain, jadi frontend harus
+    # menyimpan token ini di memory dan mengirimnya sebagai header X-CSRFToken.
+    return JsonResponse({'message': 'CSRF cookie ready.', 'csrfToken': get_token(request)})
 
 @require_GET
 @ensure_csrf_cookie
