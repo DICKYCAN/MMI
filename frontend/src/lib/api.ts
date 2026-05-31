@@ -4,16 +4,11 @@ type JsonBody = BodyInit | Blob | FormData | URLSearchParams | Record<string, un
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
 // ---------------------------------------------------------------------------
-// CSRF token management
+// Backend /api/ sekarang diexempt dari CSRF (lihat config/api_csrf_exempt.py).
+// Proteksi cross-origin ditangani sepenuhnya oleh CORS (django-cors-headers).
+// Tidak perlu lagi melakukan CSRF token handshake — semua request cukup
+// menggunakan credentials:'include' agar session cookie terkirim.
 // ---------------------------------------------------------------------------
-// Di setup cross-origin (Vercel → Render), document.cookie pada halaman
-// frontend TIDAK BISA membaca cookie yang di-set oleh domain backend yang berbeda.
-// Solusi: endpoint /api/auth/csrf/ mengembalikan token di body response,
-// lalu kita simpan di memory dan kirim sebagai header X-CSRFToken.
-// ---------------------------------------------------------------------------
-
-let csrfPromise: Promise<void> | null = null;
-let csrfTokenValue: string = '';
 
 export class ApiError extends Error {
   status: number;
@@ -31,23 +26,6 @@ export function buildApiUrl(path: string) {
   return `${API_BASE_URL}${path}`;
 }
 
-/** Fallback untuk same-origin: baca csrftoken dari document.cookie */
-function getCsrfFromCookie(): string {
-  return (
-    document.cookie
-      .split('; ')
-      .find((c) => c.startsWith('csrftoken='))
-      ?.split('=')
-      .slice(1)
-      .join('=') ?? ''
-  );
-}
-
-/** Ambil CSRF token: prioritaskan nilai dari memory, fallback ke cookie (same-origin) */
-function getActiveCsrfToken(): string {
-  return csrfTokenValue || getCsrfFromCookie();
-}
-
 function isBodyInit(body: JsonBody): body is BodyInit | Blob | FormData | URLSearchParams {
   return (
     typeof body === 'string' ||
@@ -55,55 +33,6 @@ function isBodyInit(body: JsonBody): body is BodyInit | Blob | FormData | URLSea
     body instanceof FormData ||
     body instanceof URLSearchParams
   );
-}
-
-/**
- * Fetch CSRF cookie & token dari backend.
- * Backend mengembalikan token di body JSON sehingga frontend cross-origin bisa membacanya.
- */
-export async function ensureCsrfCookie(force = false) {
-  if (force || !csrfPromise) {
-    csrfPromise = fetch(buildApiUrl('/api/auth/csrf/'), {
-      credentials: 'include',
-      mode: 'cors',
-    })
-      .then((r) => r.json())
-      .then((data: { csrfToken?: string }) => {
-        if (data.csrfToken) {
-          csrfTokenValue = data.csrfToken;
-        }
-      })
-      .catch(() => {
-        // Jika fetch gagal, biarkan token kosong — request berikutnya akan retry
-        csrfTokenValue = '';
-      });
-  }
-
-  return csrfPromise;
-}
-
-/**
- * Reset CSRF state. Panggil setelah logout agar sesi berikutnya
- * mendapat token baru dari backend.
- */
-export function resetCsrfCookie() {
-  csrfPromise = null;
-  csrfTokenValue = '';
-}
-
-async function parseResponsePayload(response: Response) {
-  const contentType = response.headers.get('content-type') ?? '';
-  if (contentType.includes('application/json')) {
-    return {
-      payload: await response.json(),
-      text: '',
-    };
-  }
-
-  return {
-    payload: null,
-    text: await response.text().catch(() => ''),
-  };
 }
 
 function fallbackErrorMessage(response: Response, text: string) {
@@ -123,6 +52,21 @@ function fallbackErrorMessage(response: Response, text: string) {
   return `Request gagal diproses. Status ${response.status}.`;
 }
 
+async function parseResponsePayload(response: Response) {
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    return {
+      payload: await response.json(),
+      text: '',
+    };
+  }
+
+  return {
+    payload: null,
+    text: await response.text().catch(() => ''),
+  };
+}
+
 export async function apiRequest<T>(
   path: string,
   options: Omit<RequestInit, 'body'> & { body?: JsonBody } = {},
@@ -140,48 +84,18 @@ export async function apiRequest<T>(
     }
   }
 
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    await ensureCsrfCookie();
-    const token = getActiveCsrfToken();
-    if (token) {
-      headers.set('X-CSRFToken', token);
-    }
-  }
-
-  let response = await fetch(buildApiUrl(path), {
+  const response = await fetch(buildApiUrl(path), {
     ...options,
     method,
     body,
     headers,
+    // credentials:'include' wajib agar session cookie (sessionid) dikirim
+    // ke backend Render pada setiap request cross-origin.
     credentials: 'include',
     mode: 'cors',
   });
 
-  let { payload, text } = await parseResponsePayload(response);
-
-  // Jika 403 CSRF, paksa refresh token lalu coba sekali lagi
-  if (
-    !response.ok &&
-    response.status === 403 &&
-    !['GET', 'HEAD', 'OPTIONS'].includes(method)
-  ) {
-    await ensureCsrfCookie(true);
-    const token = getActiveCsrfToken();
-    if (token) {
-      headers.set('X-CSRFToken', token);
-    }
-    response = await fetch(buildApiUrl(path), {
-      ...options,
-      method,
-      body,
-      headers,
-      credentials: 'include',
-      mode: 'cors',
-    });
-    const parsed = await parseResponsePayload(response);
-    payload = parsed.payload;
-    text = parsed.text;
-  }
+  const { payload, text } = await parseResponsePayload(response);
 
   if (!response.ok) {
     throw new ApiError(

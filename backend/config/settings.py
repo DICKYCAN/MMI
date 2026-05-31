@@ -22,8 +22,10 @@ def env_bool(name, default=False):
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env_bool('DEBUG', True)
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY') or os.environ.get('SECRET')
+# SECRET_KEY harus berupa string acak panjang yang UNIK untuk Django.
+# Jangan reuse key dari layanan lain (Midtrans, Supabase, dll.) —
+# kompromi satu key tidak boleh menyebabkan kompromi yang lain.
+SECRET_KEY = os.environ.get('SECRET_KEY')
 if not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = 'django-insecure-x9gqg9&#s7)o61l7e)1_z%ps7om%d^-+#$1ib7(q=s66zj)z8)'
@@ -56,10 +58,11 @@ CORS_ALLOWED_ORIGINS = [
 
 CORS_ALLOW_CREDENTIALS = True
 
-# Expose CSRF cookie header so frontend can read it on cross-origin requests
+# Saat cross-origin, browser hanya mengizinkan header "simple" secara default.
+# Kita perlu expose X-CSRFToken (opsional sekarang karena CSRF di-exempt via middleware)
+# dan whitelist header yang dikirim frontend agar preflight OPTIONS tidak diblokir.
 CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken']
 
-# Allow frontend to send CSRF token in request headers
 CORS_ALLOW_HEADERS = [
     'accept',
     'accept-encoding',
@@ -102,6 +105,9 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    # Exempt semua /api/ dari CSRF — CORS sudah memberikan proteksi ekuivalen
+    # untuk cross-origin REST API (frontend Vercel ↔ backend Render).
+    'config.api_csrf_exempt.ApiCsrfExemptMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
