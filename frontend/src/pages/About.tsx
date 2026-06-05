@@ -32,36 +32,39 @@ export default function About() {
         <AuthTopNav />
 
         {/* Hero Section */}
-        <section className="relative pt-40 pb-24 px-6 md:px-12 overflow-hidden flex items-center justify-center min-h-[50vh]">
+        <section className="relative pt-36 pb-16 px-6 md:px-12 overflow-hidden flex items-center justify-center">
           <div className="absolute inset-0 z-0">
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl h-[500px] bg-primary/5 blur-[120px] rounded-full pointer-events-none"></div>
             <div className="absolute top-0 right-0 w-96 h-96 bg-gold-accent/10 blur-[100px] rounded-full pointer-events-none"></div>
           </div>
           
-          <div className="relative z-10 max-w-5xl mx-auto text-center flex flex-col items-center">
+          <div className="relative z-10 max-w-5xl mx-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease: "easeOut" }}
+              className="text-center"
             >
-              <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter text-on-surface mb-6">
+              <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter text-on-surface mb-10">
                 Tentang <span className="text-primary">MMI</span>
               </h1>
-              
             </motion.div>
-
-            <motion.img 
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.2, ease: "easeOut" }}
-              src={mmiLogo} 
-              alt="MMI Logo" 
-              className="w-64 h-64 md:w-80 md:h-80 lg:w-96 lg:h-96 object-contain drop-shadow-2xl" 
-            />
-            <br></br>
-            <p className="text-xl md:text-2xl text-on-surface-variant font-medium max-w-3xl mx-auto leading-relaxed mb-12">
+              className="grid grid-cols-1 place-items-center gap-6 md:gap-8 text-center"
+            >
+              <img
+                src={mmiLogo}
+                alt="MMI Logo"
+                className="w-54 md:w-74 h-auto object-contain drop-shadow-xl mx-auto"
+              />
+              <p className="text-xl md:text-2xl text-on-surface-variant font-medium leading-relaxed max-w-3xl mx-auto">
                 Masyarakat Metrologi Indonesia hadir sebagai wadah pemersatu para metrolog untuk memastikan setiap ukur memiliki kepastian, keadilan, dan standar yang diakui.
               </p>
+            </motion.div>
+
           </div>
         </section>
         

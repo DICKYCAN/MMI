@@ -138,5 +138,9 @@ export function getApiErrorMessage(error: unknown) {
     return firstFieldError ?? error.message;
   }
 
+  if (error instanceof TypeError) {
+    return 'Tidak bisa terhubung ke backend local. Pastikan backend sudah direstart dan berjalan di http://localhost:8000.';
+  }
+
   return 'Terjadi kesalahan tak terduga. Silakan coba lagi.';
 }

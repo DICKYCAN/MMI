@@ -33,6 +33,16 @@ interface RegistrationResponse {
   payment_status: string;
 }
 
+interface PaymentInitiateResponse {
+  snap_token?: string;
+  redirect_url?: string;
+  order_id?: string;
+  gross_amount?: number;
+  payment_status?: string;
+  reused?: boolean;
+  message?: string;
+}
+
 interface RegistrationDetail {
   id: string;
   nama_lengkap?: string;
@@ -122,6 +132,19 @@ function getCertificationPaymentQuote(program: Program | null, tier: Certificati
 const inputBase = 'w-full px-4 py-3 bg-surface border border-surface-container-highest rounded-xl text-sm text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all';
 const labelBase = 'block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1.5';
 
+function RequiredLabel({ label }: { label: string }) {
+  const trimmedLabel = label.trimEnd();
+  const isRequired = trimmedLabel.endsWith('*');
+  const labelText = isRequired ? trimmedLabel.slice(0, -1).trimEnd() : label;
+
+  return (
+    <>
+      {labelText}
+      {isRequired && <span className="text-red-500"> *</span>}
+    </>
+  );
+}
+
 function FormInput({ label, value, onChange, placeholder = '', type = 'text', disabled = false }: {
   label: string; value: string; onChange?: (v: string) => void;
   placeholder?: string; type?: string; disabled?: boolean;
@@ -129,7 +152,7 @@ function FormInput({ label, value, onChange, placeholder = '', type = 'text', di
   const isValid = value.trim().length > 0;
   return (
     <div className="space-y-1.5">
-      <label className={labelBase}>{label}</label>
+      <label className={labelBase}><RequiredLabel label={label} /></label>
       <div className="relative">
         <input
           type={type}
@@ -152,7 +175,7 @@ function FormSelect({ label, value, onChange, options }: {
 }) {
   return (
     <div className="space-y-1.5">
-      <label className={labelBase}>{label}</label>
+      <label className={labelBase}><RequiredLabel label={label} /></label>
       <select
         value={value}
         onChange={e => onChange(e.target.value)}
@@ -426,6 +449,29 @@ export default function CertificationApply() {
     setError(''); return true;
   };
 
+  const openCertificationPayment = async (registrationId: string) => {
+    const response = await apiRequest<PaymentInitiateResponse>(`/api/certification/payment/initiate/${registrationId}/`, {
+      method: 'POST',
+    });
+
+    if (response.snap_token) {
+      window.snap.pay(response.snap_token, {
+        onSuccess: () => navigate(`/payment/finish?order_id=${response.order_id}&transaction_status=settlement`),
+        onPending: () => navigate(`/payment/unfinish?order_id=${response.order_id}`),
+        onError: () => navigate(`/payment/error?order_id=${response.order_id}`),
+        onClose: () => navigate(`/payment/unfinish?order_id=${response.order_id}`),
+      });
+      return;
+    }
+
+    if (response.redirect_url) {
+      window.location.href = response.redirect_url;
+      return;
+    }
+
+    throw new Error(response.message || 'Transaksi tidak memiliki Snap token yang bisa dilanjutkan.');
+  };
+
   const handleSubmit = async () => {
     const allMissing = [1, 2, 3].flatMap(missingFieldsForStep);
     if (allMissing.length > 0) { showMissingFields(allMissing); return; }
@@ -454,7 +500,7 @@ export default function CertificationApply() {
         }))));
         Object.entries(docs).forEach(([k, f]) => { if (f) fd.append(k, f); });
         const response = await apiRequest<RegistrationResponse>('/api/certification/daftar/', { method: 'POST', body: fd });
-        navigate(`/payment/certification/${response.id}`);
+        await openCertificationPayment(response.id);
       }
     } catch (e: any) {
       setError(e.message || 'Terjadi kesalahan. Silakan coba kembali.');
@@ -754,7 +800,7 @@ export default function CertificationApply() {
                           )}
                         </div>
                         <div className="space-y-1.5">
-                          <label className={labelBase}>Alamat *</label>
+                          <label className={labelBase}><RequiredLabel label="Alamat *" /></label>
                           <textarea
                             rows={3}
                             value={dataDiri.alamat}
@@ -803,7 +849,7 @@ export default function CertificationApply() {
                     <div className="space-y-4">
                       <FormInput label="Nama Perusahaan *" value={dataDiri.perusahaan} onChange={v => dd('perusahaan', v)} placeholder="PT / CV / Instansi" />
                       <div className="space-y-1.5">
-                        <label className={labelBase}>Alamat Perusahaan *</label>
+                        <label className={labelBase}><RequiredLabel label="Alamat Perusahaan *" /></label>
                         <textarea rows={2} value={dataDiri.alamat_perusahaan} onChange={e => dd('alamat_perusahaan', e.target.value)} placeholder="Alamat lengkap" className={`${inputBase} resize-none`} />
                       </div>
                       <div className="grid grid-cols-2 gap-4">
