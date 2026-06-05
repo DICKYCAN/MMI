@@ -133,3 +133,30 @@ class PaymentNotificationTests(TestCase):
                 amount=34450,
             ).exists()
         )
+
+    def test_expired_certification_payment_deletes_registration_from_history(self):
+        response = self.client.post(
+            '/api/payment/notification/',
+            data=json.dumps(self.signed_payload(
+                payment=self.cert_payment,
+                gross_amount='34450.00',
+                transaction_status=Payment.Status.EXPIRE,
+                status_code='201',
+            )),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.cert_payment.refresh_from_db()
+        self.assertEqual(self.cert_payment.transaction_status, Payment.Status.CANCEL)
+        self.assertFalse(
+            CertificationRegistration.objects.filter(
+                id_pendaftaran=self.cert_registration.id_pendaftaran,
+            ).exists()
+        )
+
+        self.client.force_login(self.user)
+        history_response = self.client.get('/api/certification/my/')
+
+        self.assertEqual(history_response.status_code, 200)
+        self.assertEqual(history_response.json(), [])

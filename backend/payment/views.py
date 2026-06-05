@@ -843,11 +843,11 @@ def _cancel_payment(payment: Payment):
     elif payment.payment_category == Payment.PaymentType.CERTIFICATION and payment.id_certification_registration:
         registration = payment.id_certification_registration
         if not registration.paid:
-            registration.payment_status = 'pending_payment'
-            registration.transaction_id = ''
-            registration.payment_url = None
-            registration.save(update_fields=['payment_status', 'transaction_id', 'payment_url'])
-            logger.info('Certification registration %s reset after failed order %s', registration.id_pendaftaran, payment.order_id)
+            registration_id = registration.id_pendaftaran
+            from certification.views import delete_pendaftaran
+
+            delete_pendaftaran(registration)
+            logger.info('Unpaid certification registration %s deleted for expired order %s', registration_id, payment.order_id)
 
 
 # ──────────────────────────────────────────────
