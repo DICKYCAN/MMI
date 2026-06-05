@@ -4,7 +4,7 @@ import { Shield, Anchor, Leaf, Box, Cog, CheckCircle, Scale, Building2, Calendar
 import AuthTopNav from '../components/AuthTopNav';
 import PageTransition from '../components/PageTransition';
 import mmiLogo from '../assets/LOGO MMI final Horizontal.png';
-import mmiStruktur from '../assets/struktur.jpg';
+import mmiStruktur from '../assets/struktur.png';
 
 export default function About() {
   const safetyPoints = [
