@@ -691,7 +691,7 @@ export default function ManageCertifications() {
                               <button onClick={() => handleDeletePendaftaran(item)} className="p-2 text-on-surface-variant hover:text-red-600 hover:bg-surface-container-highest rounded-full" title="Hapus"><Trash2 className="w-4 h-4" /></button>
                               {item.status !== 'selesai' && (
                                 <>
-                                  {item.status === 'menunggu' && (
+                                  {item.status === 'menunggu' && item.payment_status === 'paid' && (
                                     <button
                                       onClick={() => setDecisionTarget(item)}
                                       className="p-2 text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-full"
