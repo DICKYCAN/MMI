@@ -87,6 +87,10 @@ export default function MemberDashboard() {
     : '-';
   const membershipExpiryPrefix = isMembershipActive ? 'Valid until' : membershipEndDate ? 'Expired on' : 'Valid until';
 
+  const rawMemberId = membership?.memberId || user?.idUser || '';
+  const shortId = rawMemberId ? rawMemberId.split('-')[0].slice(0, 8).toUpperCase() : '';
+  const displayMemberId = shortId ? `MMI-${shortId}` : 'N/A';
+
   // Membership duration calculations
   const totalDurationMonths = membership?.durationMonths ?? 1;
   const totalMembershipMs = membershipStartDate && membershipEndDate
@@ -350,6 +354,205 @@ export default function MemberDashboard() {
     );
   };
 
+  const handleDownloadCard = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 500;
+    const ctx = canvas.getContext('2d');
+    if (!ctx || !user) return;
+
+    // ────── Helper: roundRect polyfill ──────
+    const roundRect = (
+      x: number, y: number, w: number, h: number, r: number,
+      fill?: string, stroke?: string, lineWidth = 1
+    ) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    };
+
+    // ────── Helper: truncate text ──────
+    const truncateText = (text: string, maxWidth: number, font: string) => {
+      ctx.font = font;
+      if (ctx.measureText(text).width <= maxWidth) return text;
+      let truncated = text;
+      while (ctx.measureText(truncated + '...').width > maxWidth && truncated.length > 0) {
+        truncated = truncated.slice(0, -1);
+      }
+      return truncated + '...';
+    };
+
+    // [Layer 1] Background gradient
+    const bgGradient = ctx.createLinearGradient(0, 0, 900, 0);
+    bgGradient.addColorStop(0, '#0A1628');
+    bgGradient.addColorStop(0.4, '#0F2D5E');
+    bgGradient.addColorStop(1, '#1A4A8C');
+    ctx.fillStyle = bgGradient;
+    ctx.fillRect(0, 0, 900, 500);
+
+    // [Layer 2] Ornamen lingkaran
+    ctx.beginPath();
+    ctx.arc(780, -60, 280, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(750, 80, 200, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(-60, 400, 320, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(100,160,255,0.06)';
+    ctx.fill();
+
+    // [Layer 3] Accent strip kiri
+    const accentGradient = ctx.createLinearGradient(0, 0, 0, 500);
+    accentGradient.addColorStop(0, '#4A9EFF');
+    accentGradient.addColorStop(1, '#7EC8FF');
+    ctx.fillStyle = accentGradient;
+    ctx.fillRect(0, 0, 8, 500);
+
+    // [Layer 4] Badge MMI
+    ctx.beginPath();
+    ctx.arc(90, 90, 36, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.stroke();
+
+    ctx.font = "bold 18px 'Arial'";
+    ctx.fillStyle = '#7EC8FF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MMI', 90, 90);
+
+    // [Layer 5] Header text
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic'; // default
+
+    ctx.font = "bold 14px Arial";
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillText("MASYARAKAT METROLOGI INDONESIA", 145, 72);
+
+    ctx.font = "bold 22px Arial";
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText("KARTU ANGGOTA", 145, 97);
+
+    ctx.font = "bold 11px Arial";
+    ctx.fillStyle = '#4A9EFF';
+    const planName = (user.membership?.planName || '').toUpperCase();
+    ctx.fillText(planName, 145, 117);
+
+    // [Layer 6] Divider
+    ctx.beginPath();
+    ctx.moveTo(50, 135);
+    ctx.lineTo(850, 135);
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // [Layer 7] Data anggota
+    // Baris Nama (besar)
+    ctx.font = "10px Arial";
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText("NAMA LENGKAP", 50, 175);
+
+    ctx.font = "bold 34px Arial";
+    ctx.fillStyle = '#FFFFFF';
+    const fullNameText = (user.fullName || '').toUpperCase();
+    ctx.fillText(truncateText(fullNameText, 500, "bold 34px Arial"), 50, 210);
+
+    // Grid 3 Kolom (bawah nama)
+    // Kolom 1
+    ctx.font = "10px Arial";
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText("ID ANGGOTA", 50, 255);
+
+    ctx.font = "bold 15px 'Courier New'";
+    ctx.fillStyle = '#7EC8FF';
+    ctx.fillText(displayMemberId, 50, 278);
+
+    // Kolom 2
+    ctx.font = "10px Arial";
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText("INSTANSI", 290, 255);
+
+    ctx.font = "bold 14px Arial";
+    ctx.fillStyle = '#FFFFFF';
+    const instansiText = user.institution || '-';
+    ctx.fillText(truncateText(instansiText, 200, "bold 14px Arial"), 290, 278);
+
+    // Kolom 3
+    ctx.font = "10px Arial";
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText("BERLAKU HINGGA", 580, 255);
+
+    ctx.font = "bold 14px Arial";
+    ctx.fillStyle = '#FFFFFF';
+    let expiryText = '-';
+    if (user.membership?.expiryDate) {
+      expiryText = new Date(user.membership.expiryDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    }
+    ctx.fillText(expiryText, 580, 278);
+
+    // [Layer 8] Status badge
+    roundRect(580, 307, 130, 26, 13, 'rgba(74,158,255,0.2)', 'rgba(74,158,255,0.5)', 1);
+    
+    ctx.font = "bold 11px Arial";
+    ctx.fillStyle = '#7EC8FF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText("● ANGGOTA AKTIF", 645, 320);
+
+    // Reset textAlign, textBaseline
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
+    // [Layer 9] Footer
+    ctx.beginPath();
+    ctx.moveTo(50, 370);
+    ctx.lineTo(850, 370);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.font = "11px Arial";
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillText("Dokumen resmi keanggotaan MMI", 50, 400);
+
+    ctx.textAlign = 'right';
+    ctx.font = "bold 11px Arial";
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    const footerIdText = `#${shortId}`;
+    ctx.fillText(footerIdText, 850, 400);
+
+    // [Layer 10] Watermark
+    ctx.textAlign = 'left';
+    ctx.font = "11px Arial";
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    for (let i = 0; i < 15; i++) {
+      ctx.fillText('MMI  ', i * 62, 460);
+    }
+
+    // ─── Trigger download ───
+    const link = document.createElement('a');
+    link.download = `kartu-member-${shortId || 'card'}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
   return (
     <PageTransition>
       <div className="h-screen bg-surface flex relative overflow-hidden">
@@ -408,7 +611,7 @@ export default function MemberDashboard() {
                       <span>{membershipExpiryPrefix} {membershipExpiry}</span>
                       <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
                       <span className="font-mono bg-white/10 px-2 py-1 rounded-md">
-                        ID: {membership?.memberId || user?.idUser?.slice(0, 8).toUpperCase() || 'N/A'}
+                        ID: {displayMemberId}
                       </span>
                     </div>
                   </div>
@@ -419,6 +622,16 @@ export default function MemberDashboard() {
                         className="w-full md:w-auto px-8 py-4 bg-white text-primary font-bold rounded-2xl hover:scale-[1.02] transition-transform flex items-center justify-center shadow-lg"
                       >
                         Join Membership
+                      </button>
+                    )}
+                    {isMembershipActive && (
+                      <button
+                        id="btn-download-kartu-member"
+                        onClick={handleDownloadCard}
+                        className="w-full md:w-auto px-8 py-4 bg-secondary text-on-secondary font-bold rounded-2xl hover:scale-[1.02] transition-transform flex items-center justify-center gap-2 shadow-lg"
+                      >
+                        <Download className="w-5 h-5" />
+                        Download Kartu Member
                       </button>
                     )}
                   </div>

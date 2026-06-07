@@ -36,12 +36,12 @@ export default function AppSidebar() {
 
   const rawMenuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard', roles: ['ALL'] },
-    { icon: WalletCards, label: 'Finance', path: '/admin/finance', roles: ['Financial Admin'] },
     { icon: UserCircle, label: 'Profile Hub', path: '/profile', roles: ['ALL'] },
     { icon: Calendar, label: 'Events', path: '/manage-events', roles: ['General Admin'] },
     { icon: Award, label: 'Certifications', path: '/manage-certifications', roles: ['General Admin'] },
     { icon: Users, label: 'Membership', path: '/membership', roles: ['General Admin'] },
     { icon: CreditCard, label: 'Membership Plan', path: '/membership-plan', roles: ['Financial Admin'] },
+    { icon: WalletCards, label: 'Finance', path: '/admin/finance', roles: ['Financial Admin'] },
   ];
 
   const menuItems = rawMenuItems.filter((item) => {
@@ -51,7 +51,7 @@ export default function AppSidebar() {
   });
 
   const initials = user?.fullName
-    ?.split(' ')
+    ?.split('')
     .map((part) => part[0])
     .join('')
     .slice(0, 2)

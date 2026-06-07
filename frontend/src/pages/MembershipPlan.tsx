@@ -114,7 +114,7 @@ export default function MembershipPlan() {
             <motion.header variants={itemVariants} className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <h1 className="text-3xl md:text-4xl font-extrabold text-on-surface tracking-tight mb-2">Membership Plans</h1>
-                <p className="text-on-surface-variant font-medium">Manage membership tiers, pricing, and benefits.</p>
+                <p className="text-on-surface-variant font-medium">Manage harga membership MMI.</p>
               </div>
             </motion.header>
 

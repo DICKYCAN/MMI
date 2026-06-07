@@ -72,8 +72,12 @@ def parse_body(request):
 def absolute_url(request, file_or_path):
     if not file_or_path:
         return None
-    url = file_or_path.url if hasattr(file_or_path, 'url') else default_storage.url(str(file_or_path))
-    return url if url.startswith('http') else request.build_absolute_uri(url)
+    try:
+        url = file_or_path.url if hasattr(file_or_path, 'url') else default_storage.url(str(file_or_path))
+        return url if url.startswith('http') else request.build_absolute_uri(url)
+    except Exception as exc:
+        logger.warning('Failed to generate absolute URL for %s: %s', file_or_path, exc)
+        return None
 
 
 def parse_json_field(raw, fallback):

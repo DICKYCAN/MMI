@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import PageTransition from '../components/PageTransition';
 import Sidebar from '../components/AppSidebar';
 import { apiRequest } from '../lib/api';
+import * as XLSX from 'xlsx';
 
 interface EventData {
   id: number;
@@ -137,9 +138,10 @@ export default function ManageEvents() {
 
   // ─── Export Participants to Excel ────────────────────────────
   const handleExportParticipants = () => {
-    const rows = filteredParticipants.map(p => {
+    const rows = filteredParticipants.map((p, index) => {
       const eventName = events.find(e => e.id === p.eventId)?.title || String(p.eventId);
       return {
+        'No.': index + 1,
         'Nama Peserta': p.name,
         'Email': p.email,
         'Event': eventName,
@@ -148,22 +150,22 @@ export default function ManageEvents() {
       };
     });
 
-    const headers = ['Nama Peserta', 'Email', 'Event', 'Tanggal Registrasi', 'Status'];
-    const escapeCsv = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-    const csv = [
-      headers.map(escapeCsv).join(','),
-      ...rows.map((row) => headers.map((header) => escapeCsv(row[header as keyof typeof row])).join(',')),
-    ].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const colWidths = [
+      { wch: 5 },  // No.
+      { wch: 30 }, // Nama Peserta
+      { wch: 30 }, // Email
+      { wch: 40 }, // Event
+      { wch: 20 }, // Tanggal Registrasi
+      { wch: 15 }  // Status
+    ];
+    worksheet['!cols'] = colWidths;
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Data Peserta Event');
+    
     const dateStr = new Date().toISOString().slice(0, 10);
-    link.href = url;
-    link.download = `participants_export_${dateStr}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    XLSX.writeFile(workbook, `peserta_event_${dateStr}.xlsx`);
   };
 
   // ─── Modal Open ──────────────────────────────────────────────

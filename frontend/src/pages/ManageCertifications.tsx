@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Sidebar from '../components/AppSidebar';
 import { apiRequest } from '../lib/api';
+import * as XLSX from 'xlsx';
 
 interface Program {
   id: string;
@@ -467,46 +468,42 @@ export default function ManageCertifications() {
   }
 
   function handleExportParticipants() {
-    const headers = [
-      'Nama Peserta',
-      'Email',
-      'Nomor HP',
-      'Skema',
-      'Tanggal Daftar',
-      'Status',
-      'Pembayaran',
-      'Pendidikan',
-      'Perusahaan',
-      'Jabatan',
-      'Catatan Admin',
-    ];
-    const rows = filteredPendaftar.map(item => ({
+    const rows = filteredPendaftar.map((item, index) => ({
+      'No.': index + 1,
       'Nama Peserta': item.nama_lengkap || item.nama,
-      Email: item.email,
+      'Email': item.email,
       'Nomor HP': item.nomor_hp || '',
-      Skema: item.program.title,
+      'Skema': item.program.title,
       'Tanggal Daftar': item.tanggal_daftar,
-      Status: STATUS_CONFIG[item.status]?.label || item.status,
-      Pembayaran: getPaymentStatusLabel(item.payment_status),
-      Pendidikan: item.pendidikan_terakhir || '',
-      Perusahaan: item.perusahaan || '',
-      Jabatan: item.jabatan || '',
+      'Status': STATUS_CONFIG[item.status]?.label || item.status,
+      'Pembayaran': getPaymentStatusLabel(item.payment_status),
+      'Pendidikan': item.pendidikan_terakhir || '',
+      'Perusahaan': item.perusahaan || '',
+      'Jabatan': item.jabatan || '',
       'Catatan Admin': item.catatan_admin || '',
     }));
-    const escapeCsv = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-    const csv = [
-      headers.map(escapeCsv).join(','),
-      ...rows.map((row) => headers.map((header) => escapeCsv(row[header as keyof typeof row])).join(',')),
-    ].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `peserta_sertifikasi_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const colWidths = [
+      { wch: 5 },  // No.
+      { wch: 30 }, // Nama Peserta
+      { wch: 30 }, // Email
+      { wch: 15 }, // Nomor HP
+      { wch: 30 }, // Skema
+      { wch: 20 }, // Tanggal Daftar
+      { wch: 20 }, // Status
+      { wch: 20 }, // Pembayaran
+      { wch: 20 }, // Pendidikan
+      { wch: 25 }, // Perusahaan
+      { wch: 25 }, // Jabatan
+      { wch: 40 }, // Catatan Admin
+    ];
+    worksheet['!cols'] = colWidths;
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Data Peserta Sertifikasi');
+    
+    XLSX.writeFile(workbook, `peserta_sertifikasi_${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
   return (

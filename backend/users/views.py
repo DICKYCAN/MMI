@@ -87,13 +87,20 @@ def serialize_membership(user):
     membership = resolve_current_membership(memberships)
     if membership is None:
         return None
+        
+    duration_months = membership.id_plan.duration_months
+    if membership.start_date and membership.expiry_date:
+        diff_days = (membership.expiry_date.date() - membership.start_date.date()).days
+        if diff_days > 0:
+            duration_months = max(1, round(diff_days / 30.44))
+
     return {
         'memberId': str(membership.id_membership),
         'planName': membership.id_plan.plan_name,
         'status': membership.status,
         'startDate': membership.start_date.isoformat() if membership.start_date else None,
         'expiryDate': membership.expiry_date.isoformat() if membership.expiry_date else None,
-        'durationMonths': membership.id_plan.duration_months,
+        'durationMonths': duration_months,
         'planPrice': membership.id_plan.price,
     }
 
