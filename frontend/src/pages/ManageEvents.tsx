@@ -204,6 +204,10 @@ export default function ManageEvents() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 3 * 1024 * 1024) {
+        window.alert('Ukuran gambar maksimal adalah 3 MB.');
+        return;
+      }
       setFormData(prev => ({
         ...prev,
         image: file,
@@ -700,7 +704,7 @@ export default function ManageEvents() {
                                 <p className="text-sm text-on-surface-variant font-medium">
                                   <span className="text-primary font-bold">Click to upload</span> or drag and drop
                                 </p>
-                                <p className="text-xs text-on-surface-variant/70 mt-1">PNG, JPG atau GIF</p>
+                                <p className="text-xs text-on-surface-variant/70 mt-1">PNG, JPG atau GIF — maks. 3 MB</p>
                               </div>
                               <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
                             </label>

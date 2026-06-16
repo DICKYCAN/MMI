@@ -922,7 +922,12 @@ function TransactionTable({
                                   <Upload className="w-4 h-4" />
                                   Upload
                                   <input type="file" className="hidden" onChange={(event) => {
-                                    onUpload(transaction, event.target.files?.[0]);
+                                    const file = event.target.files?.[0];
+                                    if (file && file.size > 3 * 1024 * 1024) {
+                                      window.alert('Ukuran file maksimal adalah 3 MB.');
+                                      return;
+                                    }
+                                    onUpload(transaction, file);
                                     event.currentTarget.value = '';
                                   }} />
                                 </label>

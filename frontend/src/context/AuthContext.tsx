@@ -3,6 +3,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { apiRequest, setAuthToken } from '../lib/api';
 import type { AuthResponse, AuthUser, ForgotAccountResponse, SessionResponse } from '../types/auth';
 
+interface SendVerificationResponse {
+  message: string;
+  expiresInMinutes: number;
+  developmentVerificationCode?: string;
+}
+
 interface LoginPayload {
   email: string;
   password: string;
@@ -18,6 +24,7 @@ interface RegisterPayload {
   password: string;
   confirmPassword: string;
   rememberMe: boolean;
+  verificationCode: string;
 }
 
 interface ResetPasswordPayload {
@@ -42,6 +49,8 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (payload: LoginPayload) => Promise<AuthResponse>;
   register: (payload: RegisterPayload) => Promise<AuthResponse>;
+  sendVerification: (payload: Omit<RegisterPayload, 'verificationCode'>) => Promise<SendVerificationResponse>;
+  verifyAndRegister: (payload: RegisterPayload) => Promise<AuthResponse>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
   requestAccountRecovery: (email: string) => Promise<ForgotAccountResponse>;
@@ -126,6 +135,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response;
   }
 
+  async function sendVerification(payload: Omit<RegisterPayload, 'verificationCode'>) {
+    return apiRequest<SendVerificationResponse>('/api/auth/send-verification/', {
+      method: 'POST',
+      body: {
+        full_name: payload.fullName,
+        email: payload.email,
+        phone_number: payload.phoneNumber,
+        institution: payload.institution,
+        address: payload.address,
+        password: payload.password,
+        confirm_password: payload.confirmPassword,
+        remember_me: payload.rememberMe,
+      },
+    });
+  }
+
+  async function verifyAndRegister(payload: RegisterPayload) {
+    const response = await apiRequest<AuthResponse>('/api/auth/verify-and-register/', {
+      method: 'POST',
+      body: {
+        full_name: payload.fullName,
+        email: payload.email,
+        phone_number: payload.phoneNumber,
+        institution: payload.institution,
+        address: payload.address,
+        password: payload.password,
+        confirm_password: payload.confirmPassword,
+        remember_me: payload.rememberMe,
+        verification_code: payload.verificationCode,
+      },
+    });
+
+    setAuthToken(response.authToken, payload.rememberMe);
+    setUser(response.user);
+    return response;
+  }
+
   async function logout() {
     try {
       await apiRequest<{ message: string }>('/api/auth/logout/', {
@@ -185,6 +231,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(user),
         login,
         register,
+        sendVerification,
+        verifyAndRegister,
         logout,
         refreshUser,
         requestAccountRecovery,

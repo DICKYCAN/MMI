@@ -242,8 +242,13 @@ def attachment_view(request, transaction_id):
     uploaded_file = request.FILES.get('file')
     if not uploaded_file:
         return validation_error('File bukti transaksi wajib diunggah.', 'file')
-    if uploaded_file.size > MAX_ATTACHMENT_SIZE:
-        return validation_error('Ukuran file maksimal 10 MB.', 'file')
+
+    from django.core.exceptions import ValidationError
+    from config.file_compression import compress_and_validate_file
+    try:
+        uploaded_file = compress_and_validate_file(uploaded_file)
+    except ValidationError as exc:
+        return validation_error(exc.message, 'file')
 
     extension = os.path.splitext(uploaded_file.name)[1].lower()
     if extension not in ALLOWED_ATTACHMENT_EXTENSIONS:

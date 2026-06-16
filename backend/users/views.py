@@ -1,4 +1,6 @@
+import hashlib
 import json
+from django.core.cache import cache
 from datetime import datetime, timezone as datetime_timezone
 
 from django.conf import settings
@@ -196,28 +198,40 @@ def forgot_account_view(request):
     if not form.is_valid():
         return json_form_response(form, 'Email pemulihan tidak valid.')
 
-    user = form.cleaned_data and form.cleaned_data.get('email')
-    account = None
-    if user:
-        account = CustomUser.objects.filter(email=user).first()
+    email = form.cleaned_data.get('email')
+    account = CustomUser.objects.filter(email=email).first() if email else None
+
+    if account is None:
+        return JsonResponse(
+            {'message': 'Email tidak terdaftar. Pastikan Anda menggunakan email yang didaftarkan.'},
+            status=404,
+        )
+
+    recovery_code = account.issue_recovery_code(ttl_minutes=RECOVERY_CODE_TTL_MINUTES)
+    account.save(update_fields=['recovery_code_hash', 'recovery_code_expires_at'])
 
     payload = {
-        'message': 'Jika email terdaftar, kode pemulihan telah dibuat.',
+        'message': f'Kode pemulihan telah dikirim ke {account.email}. Berlaku {RECOVERY_CODE_TTL_MINUTES} menit.',
         'expiresInMinutes': RECOVERY_CODE_TTL_MINUTES,
     }
-    if account is not None:
-        recovery_code = account.issue_recovery_code(ttl_minutes=RECOVERY_CODE_TTL_MINUTES)
-        account.save(update_fields=['recovery_code_hash', 'recovery_code_expires_at'])
-        if settings.DEBUG:
-            payload['developmentRecoveryCode'] = recovery_code
-            
-        send_mail(
-            subject='[PENTING] Kode Pemulihan Akun MMI',
-            message=f'Halo {account.display_name},\n\nKami menerima permintaan untuk mengubah kata sandi akun Anda.\n\nUntuk menyetujui (approve) dan melanjutkan proses ini, silakan masukkan kode pemulihan berikut:\n\n{recovery_code}\n\nKode ini hanya berlaku selama {RECOVERY_CODE_TTL_MINUTES} menit.\nJika Anda tidak pernah merasa memintanya, segera amankan akun Anda.',
-            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@mmi.com'),
-            recipient_list=[account.email],
-            fail_silently=True,
-        )
+
+    if settings.DEBUG:
+        payload['developmentRecoveryCode'] = recovery_code
+
+    send_mail(
+        subject='[PENTING] Kode Pemulihan Akun MMI',
+        message=(
+            f'Halo {account.display_name},\n\n'
+            f'Kami menerima permintaan untuk mengubah kata sandi akun Anda.\n\n'
+            f'Gunakan kode pemulihan berikut untuk melanjutkan proses ini:\n\n'
+            f'{recovery_code}\n\n'
+            f'Kode ini hanya berlaku selama {RECOVERY_CODE_TTL_MINUTES} menit.\n'
+            f'Jika Anda tidak merasa memintanya, abaikan email ini.'
+        ),
+        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@mmi.com'),
+        recipient_list=[account.email],
+        fail_silently=True,
+    )
 
     return JsonResponse(payload)
 
@@ -251,3 +265,116 @@ def profile_view(request):
 
     user = form.save()
     return JsonResponse({'message': 'Profil berhasil diperbarui.', 'user': serialize_user(user)})
+
+
+EMAIL_VERIFY_CODE_TTL_MINUTES = 10
+_VERIFY_CACHE_PREFIX = 'email_verify:'
+
+
+@require_POST
+def send_verification_view(request):
+    """Step 1 registrasi: validasi form lalu kirim kode OTP ke email.
+
+    Saat DEBUG=True, response juga menyertakan ``developmentVerificationCode``
+    sehingga frontend bisa auto-fill kode tanpa membuka inbox email.
+    """
+    if request.user.is_authenticated:
+        return JsonResponse({'message': 'Anda sudah login.'}, status=400)
+
+    data = parse_request_data(request)
+    form = RegisterForm(data)
+
+    # Validasi penuh terlebih dahulu (termasuk duplikasi email, password, dll.)
+    if not form.is_valid():
+        return json_form_response(form, 'Data registrasi tidak valid. Periksa kembali.')
+
+    email = form.cleaned_data['email']
+    full_name = form.cleaned_data.get('full_name', email)
+
+    # Generate kode OTP dan simpan ke cache
+    raw_code = f"{__import__('secrets').randbelow(1_000_000):06d}"
+    code_hash = hashlib.sha256(raw_code.encode()).hexdigest()
+
+    cache_key = f"{_VERIFY_CACHE_PREFIX}{email}"
+    cache.set(cache_key, {
+        'code_hash': code_hash,
+        'form_data': data,
+    }, timeout=EMAIL_VERIFY_CODE_TTL_MINUTES * 60)
+
+    # Kirim email
+    send_mail(
+        subject='[MMI] Kode Verifikasi Email',
+        message=(
+            f'Halo {full_name},\n\n'
+            f'Terima kasih telah mendaftar di platform MMI.\n\n'
+            f'Gunakan kode verifikasi berikut untuk menyelesaikan pendaftaran:\n\n'
+            f'{raw_code}\n\n'
+            f'Kode ini berlaku selama {EMAIL_VERIFY_CODE_TTL_MINUTES} menit.\n'
+            f'Jika Anda tidak merasa mendaftar, abaikan email ini.'
+        ),
+        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@mmi.com'),
+        recipient_list=[email],
+        fail_silently=True,
+    )
+
+    payload = {
+        'message': f'Kode verifikasi telah dikirim ke {email}. Berlaku {EMAIL_VERIFY_CODE_TTL_MINUTES} menit.',
+        'expiresInMinutes': EMAIL_VERIFY_CODE_TTL_MINUTES,
+    }
+
+    # Saat lokal (DEBUG), sertakan kode agar frontend bisa auto-fill
+    if settings.DEBUG:
+        payload['developmentVerificationCode'] = raw_code
+
+    return JsonResponse(payload)
+
+
+@require_POST
+def verify_and_register_view(request):
+    """Step 2 registrasi: verifikasi kode OTP lalu buat akun.
+
+    Endpoint ini menerima semua field registrasi ditambah ``verification_code``.
+    Jika kode valid, akun dibuat dan user langsung di-login.
+    """
+    if request.user.is_authenticated:
+        return JsonResponse({'message': 'Anda sudah login.', 'user': serialize_user(request.user)}, status=400)
+
+    data = parse_request_data(request)
+    verification_code = (data.get('verification_code') or '').strip()
+
+    if not verification_code:
+        return JsonResponse({'message': 'Kode verifikasi wajib diisi.', 'errors': {'verification_code': ['Kode verifikasi wajib diisi.']}}, status=400)
+
+    form = RegisterForm(data)
+    if not form.is_valid():
+        return json_form_response(form, 'Data registrasi tidak valid.')
+
+    email = form.cleaned_data['email']
+    cache_key = f"{_VERIFY_CACHE_PREFIX}{email}"
+    cached = cache.get(cache_key)
+
+    if cached is None:
+        return JsonResponse({
+            'message': 'Kode verifikasi sudah kedaluwarsa atau tidak ditemukan. Silakan minta kode baru.',
+            'errors': {'verification_code': ['Kode sudah kedaluwarsa.']},
+        }, status=400)
+
+    import secrets as _secrets
+    expected_hash = hashlib.sha256(verification_code.encode()).hexdigest()
+    if not _secrets.compare_digest(cached['code_hash'], expected_hash):
+        return JsonResponse({
+            'message': 'Kode verifikasi tidak valid.',
+            'errors': {'verification_code': ['Kode verifikasi salah.']},
+        }, status=400)
+
+    # Kode valid — hapus dari cache dan buat akun
+    cache.delete(cache_key)
+
+    user = form.save()
+    auth_login(request, user)
+    configure_session(request, form.cleaned_data.get('remember_me'))
+    remember_me = form.cleaned_data.get('remember_me')
+    return JsonResponse(
+        auth_payload(f'Akun berhasil dibuat. Selamat datang, {user.display_name}.', user, remember_me),
+        status=201,
+    )

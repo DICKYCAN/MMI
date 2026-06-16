@@ -142,9 +142,14 @@ def attach_program_cover(program, uploaded_file):
 
 
 def validate_program_cover(uploaded_file):
-    if uploaded_file and uploaded_file.size > MAX_PROGRAM_COVER_SIZE:
-        max_mb = MAX_PROGRAM_COVER_SIZE // (1024 * 1024)
-        raise ValueError(f'Ukuran gambar sampul maksimal {max_mb} MB.')
+    if not uploaded_file:
+        return None
+    from django.core.exceptions import ValidationError
+    from config.file_compression import compress_and_validate_file
+    try:
+        return compress_and_validate_file(uploaded_file)
+    except ValidationError as exc:
+        raise ValueError(exc.message)
 
 
 def validate_program_payload(request):
@@ -252,11 +257,14 @@ def save_extra_docs(request, pend):
         if previous and previous.get('path'):
             safe_delete_storage_path(previous['path'], f'extra certification document {key}')
 
-        safe_name = os.path.basename(uploaded.name)
-        path = default_storage.save(f'cert_docs/extra/{pend.id_pendaftaran}/{key}/{safe_name}', uploaded)
+        from config.file_compression import compress_and_validate_file
+        compressed_file = compress_and_validate_file(uploaded)
+
+        safe_name = os.path.basename(compressed_file.name)
+        path = default_storage.save(f'cert_docs/extra/{pend.id_pendaftaran}/{key}/{safe_name}', compressed_file)
         extras[key] = {
             'key': key,
-            'name': uploaded.name,
+            'name': compressed_file.name,
             'path': path,
         }
 
@@ -297,7 +305,9 @@ def replace_uploaded_files(request, pend):
             current = getattr(pend, field)
             if current:
                 safe_delete_file_field(current, field)
-            setattr(pend, field, request.FILES[field])
+            from config.file_compression import compress_and_validate_file
+            compressed_file = compress_and_validate_file(request.FILES[field])
+            setattr(pend, field, compressed_file)
     save_extra_docs(request, pend)
 
 
@@ -487,7 +497,7 @@ def program_detail(request, id_program):
     if request.method == 'POST':
         try:
             cover_file = request.FILES.get('cover_image')
-            validate_program_cover(cover_file)
+            cover_file = validate_program_cover(cover_file)
             payload = validate_program_payload(request)
             for field, value in payload.items():
                 setattr(p, field, value)
@@ -540,7 +550,7 @@ def program_create(request):
 
     try:
         cover_file = request.FILES.get('cover_image')
-        validate_program_cover(cover_file)
+        cover_file = validate_program_cover(cover_file)
         p = Certification.objects.create(**validate_program_payload(request))
         warning = attach_program_cover(p, cover_file)
         response = {'id': str(p.id_program), 'message': 'Program dibuat'}
@@ -581,7 +591,12 @@ def daftar(request):
     pend.paid = False
     pend.payment_status = 'pending_payment'
     update_pendaftaran_fields(request, pend)
-    replace_uploaded_files(request, pend)
+    
+    from django.core.exceptions import ValidationError
+    try:
+        replace_uploaded_files(request, pend)
+    except ValidationError as exc:
+        return JsonResponse({'error': exc.message}, status=400)
     pend.save()
 
     return JsonResponse({
@@ -619,7 +634,11 @@ def revisi_daftar(request, id_pendaftaran):
 
     update_pendaftaran_fields(request, pend)
     remove_uploaded_docs(request, pend)
-    replace_uploaded_files(request, pend)
+    from django.core.exceptions import ValidationError
+    try:
+        replace_uploaded_files(request, pend)
+    except ValidationError as exc:
+        return JsonResponse({'error': exc.message}, status=400)
     pend.status = 'menunggu'
     pend.catatan_admin = ''
     pend.save()
@@ -708,7 +727,12 @@ def admin_pendaftaran_detail(request, id_pendaftaran):
             if request.FILES.get('assessment_result_file'):
                 if pend.assessment_result_file:
                     safe_delete_file_field(pend.assessment_result_file, 'assessment result')
-                pend.assessment_result_file = request.FILES['assessment_result_file']
+                from django.core.exceptions import ValidationError
+                from config.file_compression import compress_and_validate_file
+                try:
+                    pend.assessment_result_file = compress_and_validate_file(request.FILES['assessment_result_file'])
+                except ValidationError as exc:
+                    return JsonResponse({'error': exc.message}, status=400)
             pend.save()
             return JsonResponse({'message': 'Hasil asesmen disimpan', 'status': pend.status})
 
@@ -786,7 +810,12 @@ def admin_sertifikat_create(request, id_pendaftaran):
     if request.FILES.get('file'):
         if sert.file:
             sert.file.delete(save=False)
-        sert.file = request.FILES['file']
+        from django.core.exceptions import ValidationError
+        from config.file_compression import compress_and_validate_file
+        try:
+            sert.file = compress_and_validate_file(request.FILES['file'])
+        except ValidationError as exc:
+            return JsonResponse({'error': exc.message}, status=400)
 
     sert.save()
     pend.status = 'selesai'

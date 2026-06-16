@@ -66,6 +66,15 @@ def event_list(request):
     if denied:
         return denied
 
+    event_img = request.FILES.get("event_img")
+    if event_img:
+        from django.core.exceptions import ValidationError
+        from config.file_compression import compress_and_validate_file
+        try:
+            event_img = compress_and_validate_file(event_img)
+        except ValidationError as exc:
+            return JsonResponse({"error": exc.message}, status=400)
+
     e = Event.objects.create(
             event_name=request.POST.get("event_name"),
             event_date=request.POST.get("event_date"),
@@ -78,8 +87,8 @@ def event_list(request):
             certificate_link=request.POST.get("certificate_link", ""),
     )
 
-    if request.FILES.get("event_img"):
-        e.event_img = request.FILES.get("event_img")
+    if event_img:
+        e.event_img = event_img
         e.save()
 
     return JsonResponse({"id": e.id_event, "message": "created"}, status=201)
@@ -125,7 +134,12 @@ def event_detail(request, id):
                     e.event_date = parsed
 
             if request.FILES.get("event_img"):
-                e.event_img = request.FILES["event_img"]
+                from django.core.exceptions import ValidationError
+                from config.file_compression import compress_and_validate_file
+                try:
+                    e.event_img = compress_and_validate_file(request.FILES["event_img"])
+                except ValidationError as exc:
+                    return JsonResponse({"error": exc.message}, status=400)
 
             e.save()
             return JsonResponse(build_event(request, e))

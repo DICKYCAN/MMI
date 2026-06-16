@@ -1,6 +1,6 @@
 import logging
 from django.db import models
-from django.db.models.signals import pre_delete, pre_save
+from django.db.models.signals import post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
 logger = logging.getLogger(__name__)
@@ -49,3 +49,38 @@ def auto_delete_files_on_change(sender, instance, **kwargs):
             # If the file has changed and old file exists, delete the old file
             if old_file and old_file != new_file:
                 delete_file_from_storage(old_file)
+
+
+# ── Legacy Member Auto-Linking ─────────────────────────────────────
+
+from .models import CustomUser  # noqa: E402
+
+
+@receiver(post_save, sender=CustomUser)
+def link_legacy_member_on_register(sender, instance, created, **kwargs):
+    """
+    Saat user baru pertama kali dibuat, cari data legacy yang cocok
+    dan terapkan masa berlakunya sebagai Membership.
+    Hanya berjalan sekali (created=True).
+
+    Error legacy tidak menggagalkan proses registrasi —
+    hanya dicatat di log.
+    """
+    if not created:
+        return
+
+    from membership.utils import find_legacy_member, apply_legacy_membership
+
+    try:
+        legacy = find_legacy_member(
+            email     = instance.email or '',
+            phone     = instance.phone_number or '',
+            full_name = instance.full_name or '',
+        )
+        if legacy:
+            apply_legacy_membership(instance, legacy)
+    except Exception:
+        logger.exception(
+            'Gagal menerapkan legacy membership untuk user=%s',
+            instance.email,
+        )

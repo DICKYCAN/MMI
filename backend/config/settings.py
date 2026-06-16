@@ -33,6 +33,7 @@ if not SECRET_KEY:
         raise ImproperlyConfigured('SECRET_KEY environment variable is required when DEBUG=False.')
 
 _default_allowed_hosts = ['localhost', '127.0.0.1', 'testserver']
+# Render otomatis meng-inject RENDER_EXTERNAL_HOSTNAME saat deploy
 if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
     _default_allowed_hosts.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 

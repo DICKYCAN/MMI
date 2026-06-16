@@ -203,7 +203,7 @@ function DropZone({ docKey, label, file, existingUrl, onFile, onRemoveExisting, 
     setDragOver(false);
     const f = e.dataTransfer.files[0];
     if (f) {
-      if (f.size > 10 * 1024 * 1024) { alert('Ukuran file melebihi 10 MB'); return; }
+      if (f.size > 3 * 1024 * 1024) { alert('Ukuran file melebihi 3 MB'); return; }
       onFile(f);
     }
   };
@@ -266,7 +266,7 @@ function DropZone({ docKey, label, file, existingUrl, onFile, onRemoveExisting, 
               <p className="text-sm font-semibold text-on-surface">
                 {existingUrl ? 'Klik atau seret untuk mengganti' : 'Klik atau seret file ke sini'}
               </p>
-              <p className="text-xs text-on-surface-variant mt-1">PDF, JPG, PNG — maks. 10 MB</p>
+              <p className="text-xs text-on-surface-variant mt-1">PDF, JPG, PNG — maks. 3 MB</p>
             </div>
           )}
 
@@ -288,7 +288,7 @@ function DropZone({ docKey, label, file, existingUrl, onFile, onRemoveExisting, 
           accept=".pdf,image/*"
           onChange={e => {
             const f = e.target.files?.[0];
-            if (f && f.size > 10 * 1024 * 1024) { alert('Ukuran file melebihi 10 MB'); return; }
+            if (f && f.size > 3 * 1024 * 1024) { alert('Ukuran file melebihi 3 MB'); return; }
             onFile(f || null);
           }}
         />

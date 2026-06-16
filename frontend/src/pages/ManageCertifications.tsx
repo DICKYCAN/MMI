@@ -977,11 +977,11 @@ export default function ManageCertifications() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-on-surface-variant truncate">{assessmentResultFile ? assessmentResultFile.name : 'Klik untuk memilih PDF / gambar'}</p>
-                        <p className="text-xs text-on-surface-variant">Maks. 10 MB</p>
+                        <p className="text-xs text-on-surface-variant">Maks. 3 MB</p>
                       </div>
                       <input type="file" className="hidden" accept=".pdf,image/*" onChange={event => {
                         const file = event.target.files?.[0];
-                        if (file && file.size > 10 * 1024 * 1024) { alert('Ukuran file melebihi batas 10 MB'); return; }
+                        if (file && file.size > 3 * 1024 * 1024) { alert('Ukuran file melebihi batas 3 MB'); return; }
                         setAssessmentResultFile(file || null);
                       }} />
                     </label>
@@ -1007,11 +1007,11 @@ export default function ManageCertifications() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-on-surface-variant truncate">{sertForm.file ? sertForm.file.name : 'Klik untuk memilih PDF / gambar'}</p>
-                        <p className="text-xs text-on-surface-variant">Maks. 10 MB</p>
+                        <p className="text-xs text-on-surface-variant">Maks. 3 MB</p>
                       </div>
                       <input type="file" className="hidden" accept=".pdf,image/*" onChange={event => {
                         const file = event.target.files?.[0];
-                        if (file && file.size > 10 * 1024 * 1024) { alert('Ukuran file melebihi batas 10 MB'); return; }
+                        if (file && file.size > 3 * 1024 * 1024) { alert('Ukuran file melebihi batas 3 MB'); return; }
                         setSertForm(form => ({ ...form, file: file || null }));
                       }} />
                     </label>
@@ -1232,12 +1232,12 @@ export default function ManageCertifications() {
                               <p className="text-sm text-on-surface-variant font-medium">
                                 <span className="text-primary font-bold">Click to upload</span> or drag and drop
                               </p>
-                              <p className="text-xs text-on-surface-variant/70 mt-1">JPG, PNG, atau WebP maksimal 10 MB</p>
+                              <p className="text-xs text-on-surface-variant/70 mt-1">JPG, PNG, atau WebP maksimal 3 MB</p>
                             </div>
                             <input type="file" className="hidden" accept="image/*" onChange={event => {
                               const file = event.target.files?.[0];
                               if (!file) return;
-                              if (file.size > 10 * 1024 * 1024) { alert('Ukuran gambar melebihi batas 10 MB'); return; }
+                              if (file.size > 3 * 1024 * 1024) { alert('Ukuran gambar melebihi batas 3 MB'); return; }
                               setProgramForm(form => ({ ...form, cover_image_file: file, cover_image_preview: URL.createObjectURL(file) }));
                             }} />
                           </label>
