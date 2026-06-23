@@ -113,8 +113,6 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    # Exempt semua /api/ dari CSRF — CORS sudah memberikan proteksi ekuivalen
-    # untuk cross-origin REST API (frontend Vercel ↔ backend Render).
     'config.api_csrf_exempt.ApiCsrfExemptMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -225,8 +223,6 @@ SESSION_SAVE_EVERY_REQUEST = True
 _default_samesite = 'Lax' if DEBUG else 'None'
 SESSION_COOKIE_SAMESITE = os.environ.get('SESSION_COOKIE_SAMESITE', _default_samesite)
 CSRF_COOKIE_SAMESITE = os.environ.get('CSRF_COOKIE_SAMESITE', _default_samesite)
-
-# CSRF cookie harus bisa dibaca JS di frontend untuk dikirim sebagai header
 CSRF_COOKIE_HTTPONLY = False
 
 SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', not DEBUG)
@@ -256,7 +252,7 @@ if os.environ.get('SUPABASE_STORAGE_URL') and os.environ.get('SUPABASE_SERVICE_R
                 'bucket': os.environ.get('SUPABASE_STORAGE_BUCKET', 'dokumen'),
                 'use_signed_urls': True,
                 'signed_url_expires_in': int(os.environ.get('SUPABASE_STORAGE_SIGNED_URL_EXPIRES_IN', 86400)),
-                'fallback_to_public_urls': False,
+                'fallback_to_public_urls': True,
             },
         },
         'public_media': {
@@ -264,7 +260,7 @@ if os.environ.get('SUPABASE_STORAGE_URL') and os.environ.get('SUPABASE_SERVICE_R
             'OPTIONS': {
                 'bucket': os.environ.get('SUPABASE_PUBLIC_BUCKET', 'gambar'),
                 'use_signed_urls': False,
-                'fallback_to_public_urls': False,
+                'fallback_to_public_urls': True,
             },
         },
         'staticfiles': {
