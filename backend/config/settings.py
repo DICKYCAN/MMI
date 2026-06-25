@@ -218,7 +218,6 @@ SESSION_SAVE_EVERY_REQUEST = True
 # ---------------------------------------------------------------------------
 # Saat frontend & backend BERBEDA domain (cross-origin deployment),
 # cookie HARUS SameSite=None;Secure agar browser mau mengirimnya.
-# Render & Vercel keduanya HTTPS, jadi ini aman.
 # Saat DEBUG=True (local), gunakan 'Lax' agar bisa test tanpa HTTPS.
 _default_samesite = 'Lax' if DEBUG else 'None'
 SESSION_COOKIE_SAMESITE = os.environ.get('SESSION_COOKIE_SAMESITE', _default_samesite)
