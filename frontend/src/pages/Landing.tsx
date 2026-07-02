@@ -140,13 +140,13 @@ export default function Landing() {
   ];
 
   const marqueeItems = [
-    '🏆 407+ Member Aktif',
-    '📅 50+ Event Diselenggarakan',
-    '🎓 3+ Program Sertifikasi',
-    '✅ ISO-Compliant Standards',
-    '🤝 Mitra Resmi Pemerintah',
-    '⭐ 98% Tingkat Kepuasan',
-    '🌐 Jaringan Profesional Nasional',
+    '407+ Member Aktif',
+    '50+ Event Diselenggarakan',
+    '3+ Program Sertifikasi',
+    'ISO-Compliant Standards',
+    'Mitra Resmi Pemerintah',
+    '98% Tingkat Kepuasan',
+    'Jaringan Profesional Nasional',
   ];
 
   return (

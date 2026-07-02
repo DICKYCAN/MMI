@@ -7,7 +7,10 @@ coverage/
 *.log
 .env*
 venv
-!.env.example
+.env.example
+data_email_cleaned.xlsx
+data_non_email_cleaned.xlsx
+rules.md
 
 # SQLite
 db.sqlite3
