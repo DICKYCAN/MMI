@@ -93,6 +93,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'corsheaders',
+    'anymail',
     'users',
     'membership',
     'event',
@@ -216,9 +217,6 @@ SESSION_SAVE_EVERY_REQUEST = True
 # ---------------------------------------------------------------------------
 # Cookie SameSite / Secure settings
 # ---------------------------------------------------------------------------
-# Saat frontend & backend BERBEDA domain (cross-origin deployment),
-# cookie HARUS SameSite=None;Secure agar browser mau mengirimnya.
-# Saat DEBUG=True (local), gunakan 'Lax' agar bisa test tanpa HTTPS.
 _default_samesite = 'Lax' if DEBUG else 'None'
 SESSION_COOKIE_SAMESITE = os.environ.get('SESSION_COOKIE_SAMESITE', _default_samesite)
 CSRF_COOKIE_SAMESITE = os.environ.get('CSRF_COOKIE_SAMESITE', _default_samesite)
@@ -234,6 +232,12 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 if DEBUG and not env_bool('EMAIL_USE_SMTP', False):
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+elif os.environ.get('BREVO_API_KEY'):
+    EMAIL_BACKEND = 'anymail.backends.sendinblue.EmailBackend'
+    ANYMAIL = {
+        'SENDINBLUE_API_KEY': os.environ.get('BREVO_API_KEY'),
+    }
+    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@mmi.com')
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
@@ -242,6 +246,7 @@ else:
     EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
     EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
     DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@mmi.com')
+    EMAIL_TIMEOUT = 10  
 
 if os.environ.get('SUPABASE_STORAGE_URL') and os.environ.get('SUPABASE_SERVICE_ROLE_KEY'):
     STORAGES = {
