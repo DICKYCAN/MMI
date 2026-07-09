@@ -1,0 +1,24 @@
+import { Navigate, Outlet } from 'react-router-dom';
+
+import { useAuth } from '../context/AuthContext';
+
+export default function PublicOnlyRoute() {
+  const { isLoading, isAuthenticated } = useAuth();
+
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-surface flex items-center justify-center px-6">
+        <div className="relative flex items-center justify-center">
+          <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse"></div>
+          <div className="w-12 h-12 rounded-full border-4 border-surface-container-highest border-t-primary animate-spin relative z-10" />
+        </div>
+      </main>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <Outlet />;
+}

@@ -1,0 +1,32 @@
+node_modules/
+build/
+dist/
+staticfiles/
+coverage/
+.DS_Store
+*.log
+.env*
+venv
+.env.example
+data_email_cleaned.xlsx
+data_non_email_cleaned.xlsx
+rules.md
+
+# SQLite
+db.sqlite3
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+*.egg-info/
+
+# Django
+backend/staticfiles/
+backend/media/
+
+# OS
+Thumbs.db
