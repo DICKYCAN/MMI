@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .exports import build_coretax_workbook, export_filename
+from .exports import build_coretax_workbook, build_transactions_workbook, export_filename, transactions_export_filename
 from .models import FinancialAccount, FinancialAttachment, FinancialTransaction
 from .serializers import serialize_account, serialize_attachment, serialize_money_map, serialize_transaction
 from .services import (
@@ -20,6 +20,7 @@ from .services import (
     build_profit_loss_report,
     ensure_default_accounts,
     filter_transactions,
+    sum_transactions,
     sync_successful_payments,
     transaction_type_for_account,
 )
@@ -42,7 +43,10 @@ ALLOWED_ATTACHMENT_EXTENSIONS = {
 def is_admin_user(user):
     if not user or not user.is_authenticated:
         return False
-    return user.is_staff or user.is_superuser
+    if user.is_superuser:
+        return True
+    user_roles = set(user.groups.values_list('name', flat=True))
+    return 'Financial Admin' in user_roles or 'Chairman' in user_roles
 
 
 def admin_required(request):
@@ -119,6 +123,53 @@ def apply_transaction_payload(transaction, payload, allow_amount=True, allow_sou
         transaction.source = payload.get('source') or FinancialTransaction.Source.MANUAL
 
 
+def apply_transaction_query_filters(qs, request):
+    source = request.GET.get('source')
+    transaction_type = request.GET.get('transaction_type')
+    account_code = request.GET.get('account_code')
+    report_type = request.GET.get('report_type')
+    account_group = request.GET.get('account_group')
+
+    if source and source != 'all':
+        qs = qs.filter(source=source)
+    if transaction_type and transaction_type != 'all':
+        qs = qs.filter(transaction_type=transaction_type)
+    if account_code and account_code != 'all':
+        return qs.filter(account__code=account_code)
+
+    account_type_by_group = {
+        'income': FinancialAccount.AccountType.REVENUE,
+        'expense': FinancialAccount.AccountType.EXPENSE,
+        'asset': FinancialAccount.AccountType.ASSET,
+        'liability': FinancialAccount.AccountType.LIABILITY,
+        'equity': FinancialAccount.AccountType.EQUITY,
+    }
+    if account_group and account_group != 'all':
+        account_type = account_type_by_group.get(account_group)
+        return qs.filter(account__account_type=account_type) if account_type else qs
+
+    if report_type == 'profit_loss':
+        return qs.filter(account__account_type__in=[
+            FinancialAccount.AccountType.REVENUE,
+            FinancialAccount.AccountType.EXPENSE,
+        ])
+    if report_type == 'financial_position':
+        return qs.filter(account__account_type__in=[
+            FinancialAccount.AccountType.ASSET,
+            FinancialAccount.AccountType.LIABILITY,
+            FinancialAccount.AccountType.EQUITY,
+        ])
+    return qs
+
+
+def serialize_transaction_period_summary(qs):
+    return serialize_money_map({
+        'totalIncome': sum_transactions(qs, transaction_type=FinancialTransaction.TransactionType.INCOME),
+        'totalExpense': sum_transactions(qs, transaction_type=FinancialTransaction.TransactionType.EXPENSE),
+        'transactionCount': qs.count(),
+    })
+
+
 @require_GET
 def accounts_view(request):
     denied = admin_required(request)
@@ -169,16 +220,11 @@ def transactions_view(request):
         except ValueError as exc:
             return validation_error(str(exc))
         qs = filter_transactions(start_date, end_date)
-        source = request.GET.get('source')
-        transaction_type = request.GET.get('transaction_type')
-        account_code = request.GET.get('account_code')
-        if source:
-            qs = qs.filter(source=source)
-        if transaction_type:
-            qs = qs.filter(transaction_type=transaction_type)
-        if account_code:
-            qs = qs.filter(account__code=account_code)
-        return JsonResponse({'transactions': [serialize_transaction(item) for item in qs[:500]]})
+        filtered_qs = apply_transaction_query_filters(qs, request)
+        return JsonResponse({
+            'transactions': [serialize_transaction(item) for item in filtered_qs[:500]],
+            'summary': serialize_transaction_period_summary(qs),
+        })
 
     payload = parse_request_data(request)
     transaction = FinancialTransaction(
@@ -192,6 +238,30 @@ def transactions_view(request):
         return validation_error(str(exc))
     transaction.save()
     return JsonResponse({'message': 'Transaksi manual berhasil disimpan.', 'transaction': serialize_transaction(transaction)}, status=201)
+
+
+@require_GET
+def transactions_export_view(request):
+    denied = admin_required(request)
+    if denied:
+        return denied
+
+    try:
+        start_date, end_date = parse_period(request)
+        qs = apply_transaction_query_filters(filter_transactions(start_date, end_date), request)
+        transactions = list(qs)
+        stream = build_transactions_workbook(transactions, start_date, end_date)
+    except ValueError as exc:
+        return validation_error(str(exc))
+    except RuntimeError as exc:
+        return JsonResponse({'message': str(exc)}, status=500)
+
+    return FileResponse(
+        stream,
+        as_attachment=True,
+        filename=transactions_export_filename(start_date, end_date),
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
 
 
 @require_http_methods(['GET', 'PATCH', 'DELETE'])
@@ -318,12 +388,12 @@ def financial_position_view(request):
     return JsonResponse({'report': serialize_money_map(build_financial_position_report(end_date, start_date=start_date))})
 
 
-from users.permissions import role_required
-
-
 @require_GET
-@role_required(['Financial Admin'])
 def export_view(request):
+    denied = admin_required(request)
+    if denied:
+        return denied
+
     try:
         start_date, end_date = parse_period(request)
         stream = build_coretax_workbook(start_date, end_date)

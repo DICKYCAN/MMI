@@ -24,6 +24,7 @@ import { apiRequest, buildApiUrl, getApiErrorMessage } from '../lib/api';
 
 type AccountType = 'revenue' | 'expense' | 'asset' | 'liability' | 'equity';
 type TransactionType = 'income' | 'expense' | 'adjustment';
+type ReconciliationStatus = 'unreconciled' | 'balanced' | 'difference';
 type ReportType = 'profit_loss' | 'financial_position';
 type AccountGroup = 'income' | 'expense' | 'asset' | 'liability' | 'equity';
 type TransactionReportFilter = ReportType | 'all';
@@ -74,8 +75,15 @@ interface DashboardResponse {
   };
 }
 
+interface TransactionSummary {
+  totalIncome: number;
+  totalExpense: number;
+  transactionCount: number;
+}
+
 interface TransactionsResponse {
   transactions: FinanceTransaction[];
+  summary: TransactionSummary;
 }
 
 interface ReportResponse {
@@ -148,6 +156,29 @@ function rupiah(value: number) {
   }).format(value || 0);
 }
 
+function formatAmountInput(value: string | number) {
+  const digits = String(value).replace(/\D/g, '');
+  if (!digits) return '';
+  return new Intl.NumberFormat('en-US').format(Number(digits));
+}
+
+function parseAmountInput(value: string) {
+  const digits = value.replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
+}
+
+function reconciliationStatusLabel(status?: ReconciliationStatus) {
+  if (status === 'balanced') return 'Cocok';
+  if (status === 'difference') return 'Ada Selisih';
+  return 'Belum Dicek';
+}
+
+function reconciliationStatusClass(status?: ReconciliationStatus) {
+  if (status === 'balanced') return 'badge-success';
+  if (status === 'difference') return 'badge-error';
+  return 'badge-pending';
+}
+
 function sourceLabel(source: string) {
   const labels: Record<string, string> = {
     manual: 'Manual',
@@ -193,7 +224,13 @@ export default function Finance() {
   const [accounts, setAccounts] = useState<FinanceAccount[]>([]);
   const [subcategories, setSubcategories] = useState<Record<string, string[]>>({});
   const [dashboard, setDashboard] = useState<DashboardResponse['summary'] | null>(null);
+  const [reconciliationForm, setReconciliationForm] = useState({ openingCashBalance: '', actualCashBalance: '' });
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
+  const [transactionSummary, setTransactionSummary] = useState<TransactionSummary>({
+    totalIncome: 0,
+    totalExpense: 0,
+    transactionCount: 0,
+  });
   const [expandedTransactionIds, setExpandedTransactionIds] = useState<Set<string>>(new Set());
   const [profitLoss, setProfitLoss] = useState<Record<string, number>>({});
   const [position, setPosition] = useState<Record<string, number>>({});
@@ -205,6 +242,7 @@ export default function Finance() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingTransactions, setIsExportingTransactions] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
   const containerVariants: Variants = {
@@ -246,6 +284,33 @@ export default function Finance() {
     )),
     [transactionFilters, transactions],
   );
+  const reconciliationPreview = useMemo(() => {
+    const totalIncome = transactionSummary.totalIncome;
+    const totalExpense = transactionSummary.totalExpense;
+    const openingBalance = parseAmountInput(reconciliationForm.openingCashBalance);
+    const hasActualBalance = /\d/.test(reconciliationForm.actualCashBalance);
+    const actualCashBalance = hasActualBalance ? parseAmountInput(reconciliationForm.actualCashBalance) : null;
+    const systemEndingBalance = openingBalance + totalIncome - totalExpense;
+    const difference = actualCashBalance === null ? null : actualCashBalance - systemEndingBalance;
+    const status: ReconciliationStatus = difference === null
+      ? 'unreconciled'
+      : difference === 0 ? 'balanced' : 'difference';
+
+    return {
+      totalIncome,
+      totalExpense,
+      openingBalance,
+      actualCashBalance,
+      systemEndingBalance,
+      difference,
+      status,
+    };
+  }, [
+    reconciliationForm.actualCashBalance,
+    reconciliationForm.openingCashBalance,
+    transactionSummary.totalExpense,
+    transactionSummary.totalIncome,
+  ]);
 
   useEffect(() => {
     if (!accounts.length) return;
@@ -283,6 +348,7 @@ export default function Finance() {
     setError('');
     try {
       const query = `?start_date=${startDate}&end_date=${endDate}`;
+      const transactionQuery = buildTransactionQuery();
       const accountsPromise: Promise<AccountsResponse | null> = accounts.length
         ? Promise.resolve(null)
         : apiRequest<AccountsResponse>('/api/finance/accounts/');
@@ -290,7 +356,7 @@ export default function Finance() {
         activeTab === 'dashboard'
           ? apiRequest<DashboardResponse>(`/api/finance/dashboard/${query}`)
           : activeTab === 'transactions'
-            ? apiRequest<TransactionsResponse>(`/api/finance/transactions/${query}`)
+            ? apiRequest<TransactionsResponse>(`/api/finance/transactions/${transactionQuery}`)
             : Promise.all([
               apiRequest<ReportResponse>(`/api/finance/reports/profit-loss/${query}`),
               apiRequest<ReportResponse>(`/api/finance/reports/financial-position/${query}`),
@@ -305,7 +371,9 @@ export default function Finance() {
       if (activeTab === 'dashboard') {
         setDashboard((tabData as DashboardResponse).summary);
       } else if (activeTab === 'transactions') {
-        setTransactions((tabData as TransactionsResponse).transactions);
+        const transactionsData = tabData as TransactionsResponse;
+        setTransactions(transactionsData.transactions);
+        setTransactionSummary(transactionsData.summary ?? { totalIncome: 0, totalExpense: 0, transactionCount: 0 });
       } else {
         const [profitLossData, positionData] = tabData as [ReportResponse, ReportResponse];
         setProfitLoss(profitLossData.report);
@@ -320,7 +388,31 @@ export default function Finance() {
 
   useEffect(() => {
     void loadFinanceData();
-  }, [activeTab, startDate, endDate]);
+  }, [
+    activeTab,
+    startDate,
+    endDate,
+    transactionFilters.accountCode,
+    transactionFilters.accountGroup,
+    transactionFilters.reportType,
+  ]);
+
+  function buildTransactionQuery() {
+    const params = new URLSearchParams({
+      start_date: startDate,
+      end_date: endDate,
+    });
+    if (transactionFilters.reportType !== 'all') {
+      params.set('report_type', transactionFilters.reportType);
+    }
+    if (transactionFilters.accountGroup !== 'all') {
+      params.set('account_group', transactionFilters.accountGroup);
+    }
+    if (transactionFilters.accountCode !== 'all') {
+      params.set('account_code', transactionFilters.accountCode);
+    }
+    return `?${params.toString()}`;
+  }
 
   function switchTab(tab: 'dashboard' | 'transactions' | 'reports') {
     const path = tab === 'dashboard' ? '/admin/finance' : `/admin/finance/${tab}`;
@@ -356,7 +448,7 @@ export default function Finance() {
       accountCode: transaction.account.code,
       subcategory: transaction.subcategory,
       description: transaction.description,
-      amount: String(transaction.amount),
+      amount: formatAmountInput(transaction.amount),
     });
     setActiveTab('transactions');
   }
@@ -373,7 +465,7 @@ export default function Finance() {
         accountCode: form.accountCode,
         subcategory: form.subcategory,
         description: form.description,
-        amount: Number(form.amount),
+        amount: parseAmountInput(form.amount),
         transactionType: accountTypeToTransactionType(account?.accountType),
       };
       if (editingId) {
@@ -476,6 +568,33 @@ export default function Finance() {
     }
   }
 
+  async function exportTransactionsExcel() {
+    setIsExportingTransactions(true);
+    setError('');
+    try {
+      const response = await fetch(buildApiUrl(`/api/finance/transactions/export/${buildTransactionQuery()}`), {
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.message ?? 'Export transaksi gagal.');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `transaksi_finance_mmi_${startDate}_${endDate}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Export transaksi gagal.');
+    } finally {
+      setIsExportingTransactions(false);
+    }
+  }
+
   const cards = [
     { label: 'Total Pemasukan', value: dashboard?.total_income ?? 0, icon: WalletCards },
     { label: 'Total Pengeluaran', value: dashboard?.total_expense ?? 0, icon: BarChart3 },
@@ -567,8 +686,73 @@ export default function Finance() {
             ) : null}
 
             {!isLoading && activeTab === 'transactions' ? (
-              <motion.section variants={itemVariants} className="grid xl:grid-cols-[380px_minmax(0,1fr)] gap-6 items-start xl:h-[calc(100vh-220px)] xl:min-h-0">
-                <form onSubmit={saveTransaction} className="rounded-lg border border-surface-container-highest bg-surface-container-low p-5 space-y-4 xl:sticky xl:top-6 xl:max-h-[calc(100vh-220px)] xl:overflow-y-auto">
+              <motion.section variants={itemVariants} className="space-y-6">
+                <div className="rounded-lg border border-surface-container-highest bg-surface-container-low p-5">
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h2 className="text-xl font-extrabold text-on-surface">Rekonsiliasi Kas</h2>
+                        <span className={reconciliationStatusClass(reconciliationPreview.status)}>
+                          {reconciliationStatusLabel(reconciliationPreview.status)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm font-medium text-on-surface-variant">
+                        Cocokkan saldo bank aktual dengan total pemasukan dan pengeluaran web pada periode yang dipilih.
+                      </p>
+                    </div>
+                    <div className="text-sm font-bold text-on-surface-variant">
+                      Periode {startDate} sampai {endDate}
+                    </div>
+                  </div>
+
+                  <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <SummaryMetric label="Saldo Awal Manual" value={reconciliationPreview.openingBalance} />
+                    <SummaryMetric label="Pemasukan Web" value={reconciliationPreview.totalIncome} />
+                    <SummaryMetric label="Pengeluaran Web" value={reconciliationPreview.totalExpense} />
+                    <SummaryMetric label="Saldo Akhir Sistem" value={reconciliationPreview.systemEndingBalance} />
+                  </div>
+
+                  <div className="mt-5 grid gap-4 md:grid-cols-2">
+                    <label className="block">
+                      <span className="text-xs font-bold uppercase text-on-surface-variant">Saldo Awal Bank Periode</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={reconciliationForm.openingCashBalance}
+                        onChange={(event) => setReconciliationForm((current) => ({
+                          ...current,
+                          openingCashBalance: formatAmountInput(event.target.value),
+                        }))}
+                        className="mt-2 w-full rounded-lg border border-surface-container-highest bg-surface px-3 py-3 outline-none"
+                        placeholder="Contoh: 10,000,000"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-xs font-bold uppercase text-on-surface-variant">Saldo Akhir Bank Aktual</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={reconciliationForm.actualCashBalance}
+                        onChange={(event) => setReconciliationForm((current) => ({
+                          ...current,
+                          actualCashBalance: formatAmountInput(event.target.value),
+                        }))}
+                        className="mt-2 w-full rounded-lg border border-surface-container-highest bg-surface px-3 py-3 outline-none"
+                        placeholder="Contoh: 12,500,000"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="mt-4 rounded-lg border border-surface-container-highest bg-surface px-4 py-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                    <span className="text-sm font-bold text-on-surface-variant">Selisih saldo bank aktual vs sistem</span>
+                    <span className={`text-lg font-extrabold ${(reconciliationPreview.difference ?? 0) === 0 ? 'text-emerald-700' : 'text-error'}`}>
+                      {reconciliationPreview.difference === null ? 'Belum diisi' : rupiah(reconciliationPreview.difference)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid xl:grid-cols-[380px_minmax(0,1fr)] gap-6 items-start xl:h-[calc(100vh-220px)] xl:min-h-0">
+                  <form onSubmit={saveTransaction} className="rounded-lg border border-surface-container-highest bg-surface-container-low p-5 space-y-4 xl:sticky xl:top-6 xl:max-h-[calc(100vh-220px)] xl:overflow-y-auto">
                   <div className="flex items-center justify-between">
                     <h2 className="text-lg font-extrabold text-on-surface">{editingId ? 'Edit Transaksi' : 'Transaksi Manual'}</h2>
                     {editingId ? (
@@ -639,7 +823,7 @@ export default function Finance() {
 
                   <label className="block">
                     <span className="text-xs font-bold uppercase text-on-surface-variant">Nominal</span>
-                    <input type="number" min="1" value={form.amount} disabled={Boolean(editingId && transactions.find((item) => item.id === editingId)?.isAutoGenerated)} onChange={(event) => setForm({ ...form, amount: event.target.value })} className="mt-2 w-full rounded-lg border border-surface-container-highest bg-surface px-3 py-3 outline-none disabled:opacity-60" required />
+                    <input type="text" inputMode="numeric" value={form.amount} disabled={Boolean(editingId && transactions.find((item) => item.id === editingId)?.isAutoGenerated)} onChange={(event) => setForm({ ...form, amount: formatAmountInput(event.target.value) })} className="mt-2 w-full rounded-lg border border-surface-container-highest bg-surface px-3 py-3 outline-none disabled:opacity-60" required />
                   </label>
 
                   <label className="block">
@@ -665,7 +849,10 @@ export default function Finance() {
                   onDelete={deleteTransaction}
                   onUpload={uploadAttachment}
                   onDeleteAttachment={deleteAttachment}
+                  onExport={() => void exportTransactionsExcel()}
+                  isExporting={isExportingTransactions}
                 />
+                </div>
               </motion.section>
             ) : null}
 
@@ -722,6 +909,15 @@ function SummaryList({ title, values }: { title: string; values: Record<string, 
   );
 }
 
+function SummaryMetric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-lg border border-surface-container-highest bg-surface px-4 py-3">
+      <div className="text-xs font-bold uppercase text-on-surface-variant">{label}</div>
+      <div className="mt-2 text-base font-extrabold text-on-surface">{rupiah(value)}</div>
+    </div>
+  );
+}
+
 function TransactionTable({
   transactions,
   totalTransactions,
@@ -734,6 +930,8 @@ function TransactionTable({
   onDelete,
   onUpload,
   onDeleteAttachment,
+  onExport,
+  isExporting,
 }: {
   transactions: FinanceTransaction[];
   totalTransactions: number;
@@ -746,6 +944,8 @@ function TransactionTable({
   onDelete: (transaction: FinanceTransaction) => void;
   onUpload: (transaction: FinanceTransaction, file?: File) => void;
   onDeleteAttachment: (transaction: FinanceTransaction, attachment: FinanceAttachment) => void;
+  onExport: () => void;
+  isExporting: boolean;
 }) {
   const visibleGroupOptions = filters.reportType === 'all' ? [] : accountGroupOptions[filters.reportType];
 
@@ -782,9 +982,20 @@ function TransactionTable({
       <div className="p-5 space-y-4 border-b border-surface-container-highest">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-lg font-extrabold text-on-surface">Daftar Transaksi</h2>
-          <span className="text-sm font-bold text-on-surface-variant">
-            {transactions.length === totalTransactions ? `${totalTransactions} transaksi` : `${transactions.length} dari ${totalTransactions} transaksi`}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-bold text-on-surface-variant">
+              {transactions.length === totalTransactions ? `${totalTransactions} transaksi` : `${transactions.length} dari ${totalTransactions} transaksi`}
+            </span>
+            <button
+              type="button"
+              onClick={onExport}
+              disabled={isExporting}
+              className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white flex items-center gap-2 disabled:opacity-70"
+            >
+              <Download className="w-4 h-4" />
+              {isExporting ? 'Exporting...' : 'Export Excel'}
+            </button>
+          </div>
         </div>
         <div className="grid gap-3 md:grid-cols-3">
           <label className="block">

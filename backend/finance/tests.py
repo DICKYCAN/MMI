@@ -3,6 +3,7 @@ import json
 from decimal import Decimal
 from datetime import timedelta
 
+from django.contrib.auth.models import Group
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -13,7 +14,7 @@ from config.test_storage import MemoryFileStorage
 
 from .exports import build_coretax_workbook
 from .models import FinancialAccount, FinancialAttachment, FinancialReportConfig, FinancialTransaction
-from .services import build_financial_position_report, build_profit_loss_report
+from .services import build_financial_position_report, build_profit_loss_report, sync_successful_payments
 
 
 TEST_STORAGES = {
@@ -38,6 +39,7 @@ class FinanceAttachmentTests(TestCase):
             password='Password12345',
             is_staff=True,
         )
+        Group.objects.create(name='Financial Admin').user_set.add(self.staff)
         self.account = FinancialAccount.objects.create(
             code='4199',
             name='Pendapatan Lainnya',
@@ -269,6 +271,86 @@ class FinanceTransactionTests(TestCase):
             password='Password12345',
             is_staff=True,
         )
+        self.finance_group = Group.objects.create(name='Financial Admin')
+        self.finance_group.user_set.add(self.staff)
+
+    def test_staff_without_financial_role_cannot_access_finance_api(self):
+        user_model = get_user_model()
+        staff = user_model.objects.create_user(
+            email='staff-only@example.com',
+            username='staff_only',
+            full_name='Staff Only',
+            password='Password12345',
+            is_staff=True,
+        )
+        self.client.force_login(staff)
+
+        response = self.client.get('/api/finance/accounts/')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_financial_admin_role_can_access_finance_api(self):
+        user_model = get_user_model()
+        user = user_model.objects.create_user(
+            email='financial-role@example.com',
+            username='financial_role',
+            full_name='Financial Role',
+            password='Password12345',
+        )
+        self.finance_group.user_set.add(user)
+        self.client.force_login(user)
+
+        response = self.client.get('/api/finance/accounts/')
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_chairman_role_can_access_finance_api(self):
+        user_model = get_user_model()
+        user = user_model.objects.create_user(
+            email='chairman-role@example.com',
+            username='chairman_role',
+            full_name='Chairman Role',
+            password='Password12345',
+        )
+        Group.objects.create(name='Chairman').user_set.add(user)
+        self.client.force_login(user)
+
+        response = self.client.get('/api/finance/accounts/')
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_sync_payment_records_revenue_without_pass_through_fee(self):
+        from membership.models import Membership, MembershipPlan
+        from payment.models import Payment
+
+        plan = MembershipPlan.objects.create(
+            plan_name='Tahunan',
+            price=100000,
+            duration_days=12,
+        )
+        membership = Membership.objects.create(
+            id_user=self.staff,
+            id_plan=plan,
+            status=True,
+            start_date=timezone.now(),
+            expiry_date=timezone.now() + timedelta(days=365),
+        )
+        payment = Payment.objects.create(
+            order_id='MMI-MBR-TESTFEE',
+            id_user=self.staff,
+            payment_category=Payment.PaymentType.MEMBERSHIP,
+            gross_amount=104450,
+            id_membership=membership,
+            transaction_status=Payment.Status.SETTLEMENT,
+        )
+
+        sync_successful_payments()
+
+        transaction = FinancialTransaction.objects.get(
+            source=FinancialTransaction.Source.MEMBERSHIP_PAYMENT,
+            reference_id=str(payment.id_payment),
+        )
+        self.assertEqual(transaction.amount, Decimal('100000'))
 
     def test_staff_cannot_create_manual_equity_transaction(self):
         FinancialAccount.objects.create(

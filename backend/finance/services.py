@@ -68,6 +68,8 @@ FINANCIAL_POSITION_ACCOUNT_CODES = {
     'retained_earnings': '3200',
 }
 
+PAYMENT_PASS_THROUGH_FEE = Decimal('4450')
+
 
 def ensure_default_accounts():
     default_codes = [code for code, _name, _account_type in DEFAULT_ACCOUNTS]
@@ -94,6 +96,35 @@ def transaction_type_for_account(account):
     if account.account_type == FinancialAccount.AccountType.REVENUE:
         return FinancialTransaction.TransactionType.INCOME
     return FinancialTransaction.TransactionType.ADJUSTMENT
+
+
+def payment_revenue_amount(payment):
+    amount = Decimal(payment.gross_amount or 0)
+    if amount >= PAYMENT_PASS_THROUGH_FEE:
+        return amount - PAYMENT_PASS_THROUGH_FEE
+    return amount
+
+
+def save_auto_payment_transaction(source, payment, account, subcategory, description):
+    amount = payment_revenue_amount(payment)
+    transaction, created = FinancialTransaction.objects.get_or_create(
+        source=source,
+        reference_type='payment.Payment',
+        reference_id=str(payment.id_payment),
+        defaults={
+            'transaction_date': payment.updated_at.date(),
+            'transaction_type': FinancialTransaction.TransactionType.INCOME,
+            'account': account,
+            'subcategory': subcategory,
+            'description': description,
+            'amount': amount,
+            'is_auto_generated': True,
+            'created_by': payment.id_user,
+        },
+    )
+    if not created and transaction.amount != amount:
+        transaction.amount = amount
+        transaction.save(update_fields=['amount', 'updated_at'])
 
 
 def sync_successful_payments():
@@ -136,20 +167,12 @@ def sync_membership_and_event_payments():
         else:
             continue
 
-        FinancialTransaction.objects.get_or_create(
-            source=source,
-            reference_type='payment.Payment',
-            reference_id=str(payment.id_payment),
-            defaults={
-                'transaction_date': payment.updated_at.date(),
-                'transaction_type': FinancialTransaction.TransactionType.INCOME,
-                'account': account,
-                'subcategory': subcategory,
-                'description': description,
-                'amount': Decimal(payment.gross_amount),
-                'is_auto_generated': True,
-                'created_by': payment.id_user,
-            },
+        save_auto_payment_transaction(
+            source,
+            payment,
+            account,
+            subcategory,
+            description,
         )
 
 
@@ -176,20 +199,12 @@ def sync_certification_registrations():
         if not registration:
             continue
 
-        FinancialTransaction.objects.get_or_create(
-            source=FinancialTransaction.Source.CERTIFICATION_PAYMENT,
-            reference_type='payment.Payment',
-            reference_id=str(payment.id_payment),
-            defaults={
-                'transaction_date': payment.updated_at.date(),
-                'transaction_type': FinancialTransaction.TransactionType.INCOME,
-                'account': account,
-                'subcategory': 'Pendapatan Sertifikasi',
-                'description': f'Payment sertifikasi {registration.id_program.title}',
-                'amount': Decimal(payment.gross_amount),
-                'is_auto_generated': True,
-                'created_by': payment.id_user,
-            },
+        save_auto_payment_transaction(
+            FinancialTransaction.Source.CERTIFICATION_PAYMENT,
+            payment,
+            account,
+            'Pendapatan Sertifikasi',
+            f'Payment sertifikasi {registration.id_program.title}',
         )
 
 

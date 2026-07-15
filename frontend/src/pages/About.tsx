@@ -360,7 +360,7 @@ export default function About() {
                   <MapPin className="w-8 h-8" />
                 </div>
                 <h3 className="text-xl font-bold mb-2 text-on-surface">Alamat</h3>
-                <p className="text-on-surface-variant text-center font-medium">Gedung BSN, Jl. M.H. Thamrin, Jakarta Pusat</p>
+                <p className="text-on-surface-variant text-center font-medium">Laboratorium Standar Nasional Satuan Ukuran BS Muncul Setu Kota Tangerang Selatan Banten</p>
               </motion.div>
             </div>
           </div>

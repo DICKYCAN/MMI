@@ -219,7 +219,7 @@ export default function AuthRegister() {
                 </div>
                 <h2 className="text-3xl font-extrabold text-on-surface tracking-tight">Buat Akun MMI</h2>
                 <p className="text-on-surface-variant text-sm font-medium">
-                  Bergabung sebagai praktisi metrologi Indonesia
+                  Bergabung sebagai bagian dari MMI
                 </p>
               </header>
 
@@ -231,11 +231,10 @@ export default function AuthRegister() {
                       initial={{ opacity: 0, y: -8, height: 0 }}
                       animate={{ opacity: 1, y: 0, height: 'auto' }}
                       exit={{ opacity: 0, y: -8, height: 0 }}
-                      className={`rounded-2xl border px-4 py-3 text-sm font-medium flex items-start gap-3 ${
-                        isError
-                          ? 'bg-red-50 border-red-200 text-red-700'
-                          : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      }`}
+                      className={`rounded-2xl border px-4 py-3 text-sm font-medium flex items-start gap-3 ${isError
+                        ? 'bg-red-50 border-red-200 text-red-700'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        }`}
                     >
                       {isError ? <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /> : <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />}
                       <span>{message}</span>
@@ -246,25 +245,25 @@ export default function AuthRegister() {
                 {/* Name row */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2 group">
-                    <label htmlFor="firstName" className={labelClass}>First Name</label>
+                    <label htmlFor="firstName" className={labelClass}>Nama Depan</label>
                     <div className="relative">
                       <UserRound className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60" />
                       <input
                         type="text" id="firstName" value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="John" className={inputClass}
+                        placeholder="Nama Depan" className={inputClass}
                         autoComplete="given-name" required
                       />
                     </div>
                   </div>
                   <div className="space-y-2 group">
-                    <label htmlFor="lastName" className={labelClass}>Last Name</label>
+                    <label htmlFor="lastName" className={labelClass}>Nama Belakang</label>
                     <div className="relative">
                       <UserRound className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60" />
                       <input
                         type="text" id="lastName" value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
-                        placeholder="Doe" className={inputClass}
+                        placeholder="Nama Belakang" className={inputClass}
                         autoComplete="family-name"
                       />
                     </div>
@@ -279,7 +278,7 @@ export default function AuthRegister() {
                     <input
                       type="tel" id="phoneNumber" value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="+62 812 3456 7890" className={inputClass}
+                      placeholder="+62 xxx xxx xxx" className={inputClass}
                       autoComplete="tel"
                     />
                   </div>
@@ -293,7 +292,7 @@ export default function AuthRegister() {
                     <input
                       type="text" id="institution" value={institution}
                       onChange={(e) => setInstitution(e.target.value)}
-                      placeholder="PT. Pertamina" className={inputClass}
+                      placeholder="PT. Xyz" className={inputClass}
                     />
                   </div>
                 </div>
@@ -306,7 +305,7 @@ export default function AuthRegister() {
                     <input
                       type="text" id="address" value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Jl. Veteran" className={inputClass}
+                      placeholder="Jl. Xyz" className={inputClass}
                     />
                   </div>
                 </div>
@@ -456,7 +455,7 @@ export default function AuthRegister() {
                     >
                       <Wrench className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
                       <div>
-                        <p className="font-bold">🔧 Mode Lokal</p>
+                        <p className="font-bold">Mode Lokal</p>
                         <p className="text-xs mt-0.5 opacity-80">
                           Kode verifikasi diisi otomatis dari response API (DEBUG=True).
                           Tidak perlu membuka inbox email.
@@ -473,11 +472,10 @@ export default function AuthRegister() {
                       initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
-                      className={`rounded-2xl border px-4 py-3 text-sm font-medium flex items-start gap-3 ${
-                        isError
-                          ? 'bg-red-50 border-red-200 text-red-700'
-                          : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      }`}
+                      className={`rounded-2xl border px-4 py-3 text-sm font-medium flex items-start gap-3 ${isError
+                        ? 'bg-red-50 border-red-200 text-red-700'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        }`}
                     >
                       {isError ? <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /> : <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />}
                       <span>{message}</span>

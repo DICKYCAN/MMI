@@ -1,5 +1,5 @@
 import { Menu, X, ChevronDown } from 'lucide-react';
-import mmiLogo from '../assets/mmi-logo.png';
+import mmiLogo from '../assets/LOGO MMI final Horizontal.png';
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -52,20 +52,18 @@ export default function AuthTopNav() {
 
   return (
     <nav
-      className={`w-full px-6 py-3.5 flex items-center justify-between fixed top-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-surface/90 backdrop-blur-xl border-b border-surface-container-highest shadow-sm'
-          : 'bg-surface/70 backdrop-blur-md border-b border-transparent'
-      }`}
+      className={`w-full px-6 py-3.5 flex items-center justify-between fixed top-0 z-50 transition-all duration-300 ${scrolled
+        ? 'bg-surface/90 backdrop-blur-xl border-b border-surface-container-highest shadow-sm'
+        : 'bg-surface/70 backdrop-blur-md border-b border-transparent'
+        }`}
     >
       {/* Logo */}
       <Link to="/" className="flex items-center gap-2.5 group">
         <img
           src={mmiLogo}
           alt="MMI Logo"
-          className="w-8 h-8 object-contain group-hover:scale-110 transition-transform duration-300"
+          className="h-12 w-auto object-contain group-hover:scale-110 transition-transform duration-300"
         />
-        <span className="text-xl font-extrabold tracking-tighter text-primary">MMI</span>
       </Link>
 
       {/* Desktop Nav Links */}
@@ -76,11 +74,10 @@ export default function AuthTopNav() {
             <Link
               key={link.name}
               to={link.path}
-              className={`relative px-3.5 py-2 text-sm font-bold uppercase tracking-widest transition-colors rounded-lg ${
-                active
-                  ? 'text-primary bg-primary/5'
-                  : 'text-on-surface-variant hover:text-primary hover:bg-primary/5'
-              }`}
+              className={`relative px-3.5 py-2 text-sm font-bold uppercase tracking-widest transition-colors rounded-lg ${active
+                ? 'text-primary bg-primary/5'
+                : 'text-on-surface-variant hover:text-primary hover:bg-primary/5'
+                }`}
             >
               {link.name}
               {active && (
@@ -165,8 +162,7 @@ export default function AuthTopNav() {
         {/* Drawer Header */}
         <div className="p-4 border-b border-surface-container-highest flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2">
-            <img src={mmiLogo} alt="MMI Logo" className="w-8 h-8 object-contain shrink-0" />
-            <span className="text-xl font-extrabold tracking-tighter text-primary">MMI</span>
+            <img src={mmiLogo} alt="MMI Logo" className="h-10 w-auto object-contain shrink-0" />
           </Link>
           <button
             onClick={() => setIsMobileOpen(false)}
@@ -188,11 +184,10 @@ export default function AuthTopNav() {
             >
               <Link
                 to={link.path}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold uppercase tracking-widest transition-colors ${
-                  isActive(link.path)
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
-                }`}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold uppercase tracking-widest transition-colors ${isActive(link.path)
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
+                  }`}
               >
                 {isActive(link.path) && (
                   <span className="w-1.5 h-1.5 rounded-full bg-gold-accent shrink-0" />

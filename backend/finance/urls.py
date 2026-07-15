@@ -7,6 +7,7 @@ urlpatterns = [
     path('sync/', views.sync_view, name='finance-sync'),
     path('dashboard/', views.dashboard_view, name='finance-dashboard'),
     path('transactions/', views.transactions_view, name='finance-transactions'),
+    path('transactions/export/', views.transactions_export_view, name='finance-transactions-export'),
     path('transactions/<uuid:transaction_id>/', views.transaction_detail_view, name='finance-transaction-detail'),
     path('transactions/<uuid:transaction_id>/attachments/', views.attachment_view, name='finance-transaction-attachments'),
     path('transactions/<uuid:transaction_id>/attachments/<uuid:attachment_id>/', views.attachment_detail_view, name='finance-transaction-attachment-detail'),

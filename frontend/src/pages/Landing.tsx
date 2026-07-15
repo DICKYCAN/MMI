@@ -6,10 +6,11 @@ import PageTransition from '../components/PageTransition';
 import AuthTopNav from '../components/AuthTopNav';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
-import event1 from '../assets/dokum1.webp';
-import event2 from '../assets/event2.webp';
-import event3 from '../assets/event3.webp';
-import mmiLogo from '../assets/mmi-logo.png';
+import event1 from '../assets/lab.webp';
+import event2 from '../assets/manufacture.webp';
+import event3 from '../assets/dokum1.webp';
+import event4 from '../assets/otomation.webp';
+import mmiLogo from '../assets/LOGO MMI final Horizontal.png';
 import sertifikat from '../assets/sertifikat.webp';
 
 /* ─── Animated Counter Hook ─── */
@@ -53,7 +54,6 @@ function StatCard({ value, label, suffix = '', icon: Icon, delay = 0 }: {
     </motion.div>
   );
 }
-
 export default function Landing() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -87,9 +87,9 @@ export default function Landing() {
   }, [location]);
 
   const eventSlides = [
-    { image: event1, title: 'Seminar Metrologi: World Metrology Day 2025', category: 'Seminar' },
-    { image: event2, title: 'Bulan Mutu Nasional (BMN) 2024', category: 'Seminar' },
-    { image: event3, title: 'Bulan Mutu Nasional (BMN) 2025', category: 'Seminar' },
+    { image: event1 },
+    { image: event2 },
+    { image: event4 },
   ];
 
   useEffect(() => {
@@ -140,23 +140,21 @@ export default function Landing() {
   ];
 
   const marqueeItems = [
-    '407+ Member Aktif',
-    '50+ Event Diselenggarakan',
-    '3+ Program Sertifikasi',
     'ISO-Compliant Standards',
     'Mitra Resmi Pemerintah',
-    '98% Tingkat Kepuasan',
     'Jaringan Profesional Nasional',
+    'Terakreditasi BNSP',
+    'Terpercaya Sejak 2008'
   ];
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-surface relative overflow-hidden">
-        {/* Background Blobs */}
+      <div className="min-h-screen bg-gradient-to-br from-surface via-surface to-primary/5 relative overflow-hidden">
+        {/* Background Blobs & Gradients */}
         <div className="absolute inset-0 pointer-events-none z-0">
-          <div className="absolute top-[5%] -left-[10%] w-[50%] h-[50%] rounded-[100%] bg-secondary/10 blur-[120px] organic-blob" />
-          <div className="absolute top-[20%] -right-[15%] w-[60%] h-[60%] rounded-[100%] bg-primary/5 blur-[120px] organic-blob" style={{ animationDelay: '-5s' }} />
-          <div className="absolute bottom-[10%] left-[20%] w-[40%] h-[40%] rounded-[100%] bg-primary-fixed/20 blur-[120px] organic-blob" style={{ animationDelay: '-12s' }} />
+          <div className="absolute top-[5%] -left-[5%] w-[60%] h-[60%] rounded-[100%] bg-secondary/15 blur-[120px] organic-blob" />
+          <div className="absolute top-[30%] -right-[10%] w-[70%] h-[70%] rounded-[100%] bg-primary/15 blur-[150px] organic-blob" style={{ animationDelay: '-5s' }} />
+          <div className="absolute bottom-[5%] left-[15%] w-[50%] h-[50%] rounded-[100%] bg-gold-accent/15 blur-[120px] organic-blob" style={{ animationDelay: '-12s' }} />
         </div>
 
         <AuthTopNav />
@@ -227,24 +225,7 @@ export default function Landing() {
               </Link>
             </div>
 
-            {/* Mini social proof */}
-            <div className="flex items-center gap-4 pt-2">
-              <div className="avatar-stack">
-                {['AK', 'BR', 'CD', 'DE'].map((init, i) => (
-                  <div key={i} className="avatar-item" style={{ background: `hsl(${210 + i * 20}, 50%, ${30 + i * 8}%)` }}>
-                    {init}
-                  </div>
-                ))}
-              </div>
-              <div>
-                <div className="flex items-center gap-1 mb-0.5">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-3 h-3 fill-secondary text-secondary" />
-                  ))}
-                </div>
-                <p className="text-xs text-on-surface-variant font-medium">Dipercaya <strong className="text-on-surface">407+</strong> praktisi metrologi</p>
-              </div>
-            </div>
+
           </motion.div>
 
           {/* Right: Image stack */}
@@ -259,7 +240,7 @@ export default function Landing() {
             {/* Main image */}
             <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border border-surface-container-highest group tilt-card">
               <img
-                src={event1}
+                src={event3}
                 alt="MMI Event"
                 className="w-full h-full object-cover ken-burns-loop"
                 fetchPriority="high"
@@ -267,53 +248,21 @@ export default function Landing() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
               <div className="absolute bottom-0 left-0 right-0 p-6">
-                <span className="inline-block px-3 py-1 bg-gold-accent text-white text-xs font-bold rounded-full mb-2 uppercase tracking-widest">
-                  Seminar
-                </span>
-                <p className="text-white font-bold text-lg leading-tight">
-                  World Metrology Day 2025
-                </p>
               </div>
-
-              {/* Floating card */}
-              <motion.div
-                initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 1, duration: 0.5 }}
-                className="absolute top-4 right-4 bg-white/90 backdrop-blur-md rounded-2xl px-4 py-3 shadow-xl border border-white/80"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                    <TrendingUp className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-on-surface-variant font-medium">Member aktif</p>
-                    <p className="text-sm font-extrabold text-primary">407+</p>
-                  </div>
-                </div>
-              </motion.div>
             </div>
 
           </motion.div>
         </section>
 
-        {/* ── STATISTICS — Navy Strip ── */}
-        <section className="relative z-10 py-14 overflow-hidden">
-          <div className="mesh-bg py-14 px-6 md:px-12">
-            <div className="max-w-7xl mx-auto">
-              <div className="text-center mb-10">
-                <p className="text-xs font-bold uppercase tracking-[0.3em] text-secondary mb-2">Dampak Nyata</p>
-                <h2 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Angka yang Berbicara</h2>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <StatCard value={407} label="Member Aktif" icon={Users} delay={0} />
-                <StatCard value={50} label="Acara Digelar" suffix="+" icon={TrendingUp} delay={0.1} />
-                <StatCard value={3} label="Skema Sertifikasi" suffix="+" icon={Award} delay={0.2} />
-                <StatCard value={98} label="Tingkat Kepuasan" suffix="%" icon={Star} delay={0.3} />
-              </div>
-            </div>
+        {/* ── AESTHETIC TRANSITION ── */}
+        <div className="w-full max-w-7xl mx-auto py-12 flex items-center justify-center relative opacity-80">
+          <div className="absolute w-[80%] md:w-full h-[1px] bg-gradient-to-r from-transparent via-surface-container-highest to-transparent" />
+          <div className="relative flex gap-3 items-center px-6 bg-surface">
+            <div className="w-1.5 h-1.5 rounded-full bg-gold-accent/40" />
+            <div className="w-2.5 h-2.5 rounded-full bg-gold-accent shadow-[0_0_12px_rgba(197,168,128,0.8)]" />
+            <div className="w-1.5 h-1.5 rounded-full bg-gold-accent/40" />
           </div>
-        </section>
+        </div>
 
         {/* ── PROFILE SECTION ── */}
         <section className="relative z-10 py-24 px-6 md:px-12 max-w-7xl mx-auto">
@@ -329,7 +278,6 @@ export default function Landing() {
               <p className="eyebrow mb-6">Tentang Kami</p>
               <h2 className="font-extrabold tracking-tighter leading-[1] mb-6">
                 <span className="block text-gold-accent uppercase tracking-[0.2em] text-2xl md:text-3xl mb-4">Profile</span>
-                <span className="block text-primary text-6xl md:text-8xl drop-shadow-2xl">MMI</span>
               </h2>
               <div className="flex gap-3 items-center justify-center">
                 <div className="h-[1px] w-16 bg-primary/20 rounded-full" />
@@ -339,13 +287,13 @@ export default function Landing() {
             </motion.div>
 
             <motion.div
-              initial={{ scale: 0.8, opacity: 0, rotate: -5 }}
-              whileInView={{ scale: 1, opacity: 1, rotate: 0 }}
+              initial={{ scale: 0.8, opacity: 0, y: 20 }}
+              whileInView={{ scale: 1, opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ type: 'spring', stiffness: 100, damping: 20 }}
-              className="relative z-10 w-44 h-44 md:w-56 md:h-56 rounded-[3rem] bg-surface-container-low shadow-2xl p-8 hover:scale-105 hover:rotate-3 hover:shadow-primary/20 transition-all duration-500 border border-surface-container-highest cursor-pointer group"
+              className="relative z-10 w-full max-w-[320px] md:max-w-[500px] h-32 md:h-48 rounded-3xl md:rounded-[2.5rem] bg-surface-container-low shadow-2xl p-6 md:p-8 hover:scale-105 hover:-translate-y-2 hover:shadow-primary/20 transition-all duration-500 border border-surface-container-highest cursor-pointer group flex items-center justify-center"
             >
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 to-transparent opacity-0 group-hover:opacity-100 rounded-[3rem] transition-opacity duration-500" />
+              <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 to-transparent opacity-0 group-hover:opacity-100 rounded-3xl md:rounded-[2.5rem] transition-opacity duration-500" />
               <img src={mmiLogo} alt="MMI Logo" className="w-full h-full object-contain relative z-10 drop-shadow-xl group-hover:scale-105 transition-transform duration-500" />
             </motion.div>
           </div>
@@ -371,8 +319,8 @@ export default function Landing() {
                   <Compass className="w-10 h-10 md:w-12 md:h-12 text-gold-accent" />
                 </div>
                 <div>
-                  <h3 className="text-3xl md:text-4xl font-bold mb-4 tracking-tight">Visi</h3>
-                  <p className="text-white/95 leading-relaxed font-medium text-xl md:text-2xl">
+                  <h3 className="text-3xl md:text-3xl font-bold mb-4 tracking-tight">Visi</h3>
+                  <p className="text-white/95 leading-relaxed font-medium text-xl md:text-1xl">
                     Terwujudnya profesionalisme praktisi metrologi untuk meningkatkan kualitas hidup masyarakat dan daya saing bangsa.
                   </p>
                 </div>
@@ -421,31 +369,12 @@ export default function Landing() {
                   <Flag className="w-8 h-8 text-gold-accent" />
                 </div>
                 <h3 className="text-3xl font-bold mb-6 text-on-surface tracking-tight group-hover:text-gold-accent transition-colors">Tujuan</h3>
-                {/* Accordion items */}
-                <div className="space-y-2">
+                {/* Direct List items */}
+                <div className="space-y-4">
                   {tujuanItems.map((item, i) => (
-                    <div key={i}>
-                      <button
-                        onClick={() => setMissionOpen(missionOpen === i ? null : i)}
-                        className="w-full flex items-center gap-3 text-left py-2 group/acc"
-                      >
-                        <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${missionOpen === i ? 'bg-gold-accent text-white' : 'bg-gold-accent/10'}`}>
-                          <ChevronRight className={`w-3 h-3 text-gold-accent transition-transform duration-200 ${missionOpen === i ? 'rotate-90 text-white' : ''}`} />
-                        </div>
-                        <span className="text-sm font-semibold text-on-surface-variant group-hover/acc:text-on-surface transition-colors line-clamp-1">
-                          {item.split(' ').slice(0, 4).join(' ')}...
-                        </span>
-                      </button>
-                      {missionOpen === i && (
-                        <motion.p
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="text-xs text-on-surface-variant leading-relaxed pl-8 pb-2"
-                        >
-                          {item}
-                        </motion.p>
-                      )}
+                    <div key={i} className="flex gap-4 group/item">
+                      <div className="w-7 h-7 rounded-full bg-gold-accent/10 flex items-center justify-center shrink-0 text-xs font-extrabold text-gold-accent mt-0.5 group-hover/item:bg-gold-accent group-hover/item:text-white transition-all duration-200">{i + 1}</div>
+                      <span className="text-on-surface-variant leading-relaxed text-sm group-hover/item:text-on-surface transition-colors">{item}</span>
                     </div>
                   ))}
                 </div>
@@ -472,16 +401,15 @@ export default function Landing() {
                 <h3 className="text-2xl font-bold text-on-surface mb-2">Non-Member</h3>
                 <div className="flex items-baseline gap-2 mb-4">
                   <span className="text-4xl font-extrabold text-on-surface">IDR 0</span>
-                  <span className="text-on-surface-variant font-medium">/ selamanya</span>
+                  <span className="text-on-surface-variant font-medium">/ -</span>
                 </div>
-                <p className="text-on-surface-variant">Akses umum tanpa biaya.</p>
+                <p className="text-on-surface-variant">Akses pendaftaran harga normal</p>
               </div>
               <div className="flex-1 space-y-3 mb-8">
                 {[
-                  { text: 'Akses ke event MMI', ok: true },
-                  { text: 'Akses ke sertifikasi MMI', ok: true },
-                  { text: 'Potongan pembelian dokumen', ok: false },
-                  { text: 'Potongan harga event MMI', ok: false },
+                  { text: 'Harga normal event dan webinar MMI', ok: true },
+                  { text: 'Harga Normal sertifikasi MMI', ok: true },
+                  { text: 'Potongan pembelian dokumen', ok: false }
                 ].map((item, i) => (
                   <div key={i} className={`flex items-start gap-3 ${!item.ok ? 'opacity-40' : ''}`}>
                     {item.ok
@@ -499,63 +427,60 @@ export default function Landing() {
               </Link>
             </motion.div>
 
-            {/* Member — shimmer border */}
-            <div className="shimmer-border rounded-[2.5rem] scale-[1.02] z-10">
-              <motion.div
-                whileHover={{ y: -8 }}
-                className="signature-gradient p-10 md:p-12 rounded-[2.5rem] shadow-2xl flex flex-col relative overflow-hidden transition-all text-white"
-              >
-                <div className="absolute top-0 right-0 bg-primary-container text-gold-accent border-b border-l border-white/10 text-xs font-bold uppercase tracking-widest py-1.5 px-5 rounded-bl-2xl">
-                  ⭐ Recommended
-                </div>
-                <div className="absolute -right-16 -top-16 w-64 h-64 bg-secondary/20 rounded-full blur-3xl pointer-events-none organic-blob" />
+            {/* Member */}
+            <motion.div
+              whileHover={{ y: -8 }}
+              className="signature-gradient p-10 md:p-12 rounded-[2.5rem] shadow-2xl flex flex-col relative overflow-hidden transition-all text-white scale-[1.02] z-10"
+            >
+              <div className="absolute top-0 right-0 bg-primary-container text-gold-accent border-b border-l border-white/10 text-xs font-bold uppercase tracking-widest py-1.5 px-5 rounded-bl-2xl">
+                ⭐ Recommended
+              </div>
+              <div className="absolute -right-16 -top-16 w-64 h-64 bg-secondary/20 rounded-full blur-3xl pointer-events-none organic-blob" />
 
-                <div className="mb-8 relative z-10">
-                  <h3 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
-                    <Crown className="w-6 h-6 text-secondary" /> Member
-                  </h3>
-                  <div className="flex items-baseline gap-2 mb-1">
-                    <span className="text-4xl font-extrabold text-white">{membershipPlan ? membershipPlan.price : 'IDR ...'}</span>
-                    <span className="text-white/70 font-medium">/ {membershipPlan ? membershipPlan.duration : '...'}</span>
-                  </div>
-                  {/* Savings hint */}
-                  <span className="savings-badge text-xs">
-                    <CheckCircle2 className="w-3 h-3" /> Hemat hingga 60% diskon dokumen standar
-                  </span>
-                  <p className="text-white/70 text-sm mt-3">Akses penuh + benefit eksklusif member.</p>
+              <div className="mb-8 relative z-10">
+                <h3 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
+                  <Crown className="w-6 h-6 text-secondary" /> Member
+                </h3>
+                <div className="flex items-baseline gap-2 mb-1">
+                  <span className="text-4xl font-extrabold text-white">{membershipPlan ? membershipPlan.price : 'IDR ...'}</span>
+                  <span className="text-white/70 font-medium">/ {membershipPlan ? membershipPlan.duration : '...'}</span>
                 </div>
+                {/* Savings hint */}
+                <span className="savings-badge text-xs">
+                  <CheckCircle2 className="w-3 h-3" /> Hemat hingga 60%
+                </span>
+                <p className="text-white/70 text-sm mt-3">Akses Pendaftaran Harga Khusus Member</p>
+              </div>
 
-                <div className="flex-1 space-y-4 mb-10 relative z-10">
-                  {[
-                    'Akses ke semua event MMI',
-                    'Akses ke semua sertifikasi MMI',
-                    'Potongan 60% dokumen standar via pesta.bsn.go.id',
-                    'Potongan 20% webinar & pelatihan MMI',
-                  ].map((item, i) => (
-                    <div key={i} className="flex items-start gap-3">
-                      <div className="w-5 h-5 rounded-full bg-secondary/20 flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3 h-3 text-secondary" />
-                      </div>
-                      <span className="text-white font-medium text-sm">{item}</span>
+              <div className="flex-1 space-y-4 mb-10 relative z-10">
+                {[
+                  'Potongan harga event dan webinar MMI',
+                  'Potongan harga sertifikasi MMI',
+                  'Diskon dokumen standar via pesta.bsn.go.id',
+                ].map((item, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <div className="w-5 h-5 rounded-full bg-secondary/20 flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3 h-3 text-secondary" />
                     </div>
-                  ))}
-                </div>
+                    <span className="text-white font-medium text-sm">{item}</span>
+                  </div>
+                ))}
+              </div>
 
-                <button
-                  onClick={handleApplyElite}
-                  disabled={payingElite}
-                  className="w-full py-4 bg-white text-primary font-bold rounded-xl hover:scale-[1.02] transition-transform text-center relative z-10 shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                  {payingElite ? (
-                    <><Loader2 className="w-5 h-5 animate-spin" /> Memproses...</>
-                  ) : isMember ? (
-                    <><Crown className="w-5 h-5 text-gold-accent" /> Buka Dashboard</>
-                  ) : (
-                    'Join Member'
-                  )}
-                </button>
-              </motion.div>
-            </div>
+              <button
+                onClick={handleApplyElite}
+                disabled={payingElite}
+                className="w-full py-4 bg-white text-primary font-bold rounded-xl hover:scale-[1.02] transition-transform text-center relative z-10 shadow-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              >
+                {payingElite ? (
+                  <><Loader2 className="w-5 h-5 animate-spin" /> Memproses...</>
+                ) : isMember ? (
+                  <><Crown className="w-5 h-5 text-gold-accent" /> Buka Dashboard</>
+                ) : (
+                  'Join Member'
+                )}
+              </button>
+            </motion.div>
           </div>
         </section>
 
@@ -633,69 +558,69 @@ export default function Landing() {
         {/* ── SERTIFIKASI BENTO GRID ── */}
         <section className="relative z-10 py-24 px-6 md:px-12">
           <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-16">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-50px" }}
+              transition={{ duration: 0.6 }}
+              className="text-center mb-16"
+            >
               <p className="eyebrow mb-4">LSP-MMI</p>
-              <h2 className="text-3xl md:text-5xl font-bold text-on-surface tracking-tight mb-4">Sertifikasi Personel</h2>
-              <p className="text-on-surface-variant max-w-2xl mx-auto">Memberikan pengakuan formal atas pengetahuan, pengalaman, dan keterampilan praktisi untuk memenuhi kebutuhan industri dan persyaratan akreditasi.</p>
-            </div>
+              <h2 className="text-3xl md:text-5xl font-bold text-on-surface tracking-tight mb-4">Sertifikasi Praktisi Kalibrasi</h2>
+              <p className="text-on-surface-variant max-w-2xl mx-auto">Memberikan pengakuan formal atas kompetensi, pengetahuan, dan keterampilan praktisi kalibrasi sesuai standar ISO, demi menjaga kualitas dan daya saing.</p>
+            </motion.div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Card 1 */}
               <motion.div
-                whileHover={{ y: -5 }}
-                className="md:col-span-2 glass-card p-10 rounded-[2.5rem] shadow-sm relative overflow-hidden group"
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5 }}
+                whileHover={{ y: -8, scale: 1.01 }}
+                className="glass-card p-8 rounded-[2.5rem] shadow-sm relative overflow-hidden group border border-transparent hover:border-gold-accent/20 transition-all duration-500"
               >
-                <div className="absolute top-4 right-4 text-[6rem] font-serif text-primary opacity-[0.06] leading-none select-none">"</div>
-                <Shield className="w-12 h-12 text-gold-accent mb-6" />
-                <h3 className="text-2xl font-bold mb-3">Evaluasi Objektif & Independen</h3>
-                <p className="text-on-surface-variant leading-relaxed mb-6">Setiap portofolio dievaluasi secara ketat oleh Panel Peninjau teknis ahli dan diputuskan oleh Komite Persetujuan independen.</p>
-                {/* Testimonial */}
-                <div className="bg-surface-container p-4 rounded-2xl border border-surface-container-highest">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                      <span className="text-xs font-extrabold text-primary">DS</span>
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-on-surface mb-1">Dwi Santoso, ST. — Metrolog Laboratorium</p>
-                      <p className="text-xs text-on-surface-variant leading-relaxed italic">"Proses asesmen MMI sangat profesional dan transparan. Sertifikat ini benar-benar meningkatkan kredibilitas saya."</p>
-                    </div>
-                  </div>
-                </div>
+                <div className="absolute top-6 right-6 text-[4rem] font-bold text-primary opacity-[0.03] leading-none select-none transition-all duration-500 group-hover:scale-110 group-hover:text-gold-accent group-hover:opacity-[0.08]">01</div>
+                <div className="absolute inset-0 bg-gradient-to-br from-gold-accent/0 to-gold-accent/[0.03] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                <h3 className="text-xl font-bold mb-3 relative z-10">Latar Belakang</h3>
+                <p className="text-on-surface-variant text-sm text-justify leading-relaxed relative z-10">Masyarakat Metrologi Indonesia (MMI) telah membentuk Sertifikasi Metrologi sebagai sertifikasi kompetensi personel yang berorientasi pada akreditasi ISO/IEC 17024 (Standar Internasional untuk Sertifikasi Personel). Skema ini menjadi sarana formal bagi laboratorium kalibrasi dan organisasi untuk menilai sekaligus menunjukkan bahwa praktisi mereka memiliki kualifikasi yang sesuai dan telah mengambil tindakan pencegahan wajar untuk tugas di laboratorium.</p>
               </motion.div>
-
-              {/* Card 2 — 3D Tilt Sertifikat */}
-              <motion.div
-                whileHover={{ y: -5 }}
-                className="md:row-span-2 glass-card p-6 rounded-[2.5rem] shadow-sm relative overflow-hidden group flex items-center justify-center"
-              >
-                <div className="w-full h-full rounded-2xl overflow-hidden relative flex items-center justify-center">
-                  <div className="absolute inset-0 bg-gradient-to-tr from-gold-accent/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 pointer-events-none" />
-                  <img
-                    src={sertifikat}
-                    alt="Sertifikat MMI"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-contain drop-shadow-xl tilt-card group-hover:scale-[1.02] transition-transform duration-700 relative z-0"
-                  />
-                </div>
-              </motion.div>
-
               {/* Card 3 */}
-              <motion.div whileHover={{ y: -5 }} className="glass-card p-10 rounded-[2.5rem] shadow-sm">
-                <Globe className="w-12 h-12 text-gold-accent mb-6" />
-                <h3 className="text-2xl font-bold mb-3">Fokus pada Standar ISO</h3>
-                <p className="text-on-surface-variant leading-relaxed">Memberikan bukti formal yang solid untuk memenuhi syarat kompetensi individu sesuai standar internasional.</p>
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                whileHover={{ y: -8, scale: 1.01 }}
+                className="glass-card p-8 rounded-[2.5rem] shadow-sm relative overflow-hidden group border border-transparent hover:border-gold-accent/20 transition-all duration-500"
+              >
+                <div className="absolute top-6 right-6 text-[4rem] font-bold text-primary opacity-[0.03] leading-none select-none transition-all duration-500 group-hover:scale-110 group-hover:text-gold-accent group-hover:opacity-[0.08]">02</div>
+                <div className="absolute inset-0 bg-gradient-to-br from-gold-accent/0 to-gold-accent/[0.03] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                <h3 className="text-xl font-bold mb-3 relative z-10">Mengapa Diperlukan?</h3>
+                <p className="text-on-surface-variant text-sm text-justify leading-relaxed relative z-10">ISO 17025 mensyaratkan bukti kompetensi individu. Sertifikasi ini memberikan sistem agar penilai mengetahui bahwa penanggung jawab teknis telah lulus uji teori prasyarat dan mampu menerapkannya secara praktis. Kualifikasi ini membantu mempertahankan tingkat kompetensi tinggi di semua lapangan pekerjaan metrologi sesuai teknologi terkini, sekaligus memberi pengakuan formal atas pengetahuan dan pengalaman praktisi.</p>
               </motion.div>
 
               {/* Card 4 */}
-              <motion.div whileHover={{ y: -5 }} className="glass-card p-10 rounded-[2.5rem] shadow-sm">
-                <Crown className="w-12 h-12 text-gold-accent mb-6" />
-                <h3 className="text-2xl font-bold mb-3">Validasi Berkelanjutan</h3>
-                <p className="text-on-surface-variant leading-relaxed">Memastikan keterampilan Anda selalu relevan dengan perkembangan teknologi metrologi termutakhir.</p>
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                whileHover={{ y: -8, scale: 1.01 }}
+                className="glass-card p-8 rounded-[2.5rem] shadow-sm relative overflow-hidden group border border-transparent hover:border-gold-accent/20 transition-all duration-500"
+              >
+                <div className="absolute top-6 right-6 text-[4rem] font-bold text-primary opacity-[0.03] leading-none select-none transition-all duration-500 group-hover:scale-110 group-hover:text-gold-accent group-hover:opacity-[0.08]">03</div>
+                <div className="absolute inset-0 bg-gradient-to-br from-gold-accent/0 to-gold-accent/[0.03] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                <h3 className="text-xl font-bold mb-3 relative z-10">Gambaran Umum Proses</h3>
+                <p className="text-on-surface-variant text-sm text-justify leading-relaxed relative z-10">Awalnya pelamar memberikan portofolio bukti dan komitmen mematuhi kode etik yang dievaluasi secara administratif dan teknis oleh Panel Peninjau independen untuk diteruskan ke Komite Persetujuan. Setelah disertifikasi, praktisi kemudian diharuskan menyerahkan bukti setiap tiga tahun untuk menunjukkan bahwa keahliannya tetap terpelihara, relevan, dan terkini dengan perkembangan termutakhir.</p>
               </motion.div>
 
               {/* Card 5 — Process Steps */}
               <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.3 }}
                 whileHover={{ y: -5 }}
                 className="md:col-span-3 glass-card p-10 rounded-[2.5rem] shadow-sm relative overflow-hidden group"
               >
@@ -740,24 +665,14 @@ export default function Landing() {
             <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-white/5 rounded-full blur-3xl" />
 
             <div className="relative z-10">
-              {/* Social proof */}
-              <div className="flex items-center justify-center gap-3 mb-8">
-                <div className="avatar-stack">
-                  {['AK', 'BR', 'CD', 'DE', 'EF'].map((init, i) => (
-                    <div key={i} className="avatar-item" style={{ background: `hsl(${200 + i * 25}, 40%, ${35 + i * 7}%)` }}>
-                      {init}
-                    </div>
-                  ))}
-                </div>
-                <p className="text-white/80 text-sm font-medium">+12 bergabung bulan ini</p>
-              </div>
+
 
               <h2 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight mb-4 leading-tight">
                 Siap Bergabung Bersama<br />
-                <span className="text-secondary">Profesional Metrologi Indonesia?</span>
+                <span className="text-secondary">Masyarakat Metrologi Indonesia?</span>
               </h2>
               <p className="text-xl text-white/70 mb-10 max-w-2xl mx-auto leading-relaxed">
-                Bergabunglah dengan jaringan eksklusif praktisi kalibrasi dan tingkatkan standar kompetensi Anda bersama MMI.
+                Bergabunglah dan tingkatkan standar kompetensi Anda bersama MMI.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
