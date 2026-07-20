@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageTransition from '../components/PageTransition';
 import TopNav from '../components/AuthTopNav';
+import Footer from '../components/Footer';
 import { apiRequest } from '../lib/api';
 
 interface EventData {
@@ -493,6 +494,7 @@ export default function Events() {
             </motion.div>
           )}
         </AnimatePresence>
+        <Footer />
       </div>
     </PageTransition>
   );

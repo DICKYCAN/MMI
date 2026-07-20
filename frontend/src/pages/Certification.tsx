@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import TopNav from '../components/AuthTopNav';
+import Footer from '../components/Footer';
 import { apiRequest } from '../lib/api';
 
 interface Program {
@@ -503,6 +504,7 @@ export default function Certification() {
             </motion.div>
           )}
         </AnimatePresence>
+        <Footer />
       </div>
     </PageTransition>
   );
