@@ -139,13 +139,6 @@ export default function Landing() {
     'Memberikan pengabdian kepada masyarakat Indonesia.',
   ];
 
-  const marqueeItems = [
-    'ISO-Compliant Standards',
-    'Mitra Resmi Pemerintah',
-    'Jaringan Profesional Nasional',
-    'Terakreditasi BNSP',
-    'Terpercaya Sejak 2008'
-  ];
 
   return (
     <PageTransition>
@@ -159,19 +152,7 @@ export default function Landing() {
 
         <AuthTopNav />
 
-        {/* ── MARQUEE TRUST STRIP ── */}
-        <div className="relative z-10 mt-[72px] border-y border-surface-container-highest bg-surface-container-low/60 backdrop-blur-sm overflow-hidden py-3">
-          <div className="flex">
-            <div className="marquee-track flex items-center gap-10 pr-10">
-              {[...marqueeItems, ...marqueeItems].map((item, i) => (
-                <span key={i} className="text-xs font-bold text-on-surface-variant uppercase tracking-widest whitespace-nowrap flex items-center gap-2">
-                  {item}
-                  <span className="w-1 h-1 rounded-full bg-secondary/50 inline-block" />
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
+        <div className="mt-[72px]"></div>
 
         {/* ── HERO SECTION ── */}
         <section className="relative z-10 pt-16 pb-20 px-6 md:px-12 max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
@@ -690,14 +671,6 @@ export default function Landing() {
                 </Link>
               </div>
 
-              {/* Trust indicators */}
-              <div className="flex items-center justify-center gap-6 mt-10 flex-wrap">
-                {['Terakreditasi BNSP', 'ISO-Compliant', 'Terpercaya Sejak 2008'].map(t => (
-                  <span key={t} className="text-white/50 text-xs font-medium flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-secondary" /> {t}
-                  </span>
-                ))}
-              </div>
             </div>
           </div>
         </section>
@@ -714,11 +687,6 @@ export default function Landing() {
               <p className="text-on-surface-variant text-sm leading-relaxed max-w-xs mb-6">
                 Masyarakat Metrologi Indonesia — komunitas praktisi metrologi profesional Indonesia. Berdiri sejak 2008, berkomitmen pada standar kualitas tertinggi.
               </p>
-              <div className="flex gap-2">
-                {['Terakreditasi BNSP', 'ISO-Compliant'].map(t => (
-                  <span key={t} className="trust-badge text-[10px]">{t}</span>
-                ))}
-              </div>
             </div>
             {/* Quick Links */}
             <div>

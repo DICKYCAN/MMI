@@ -108,27 +108,6 @@ export default function Certification() {
                 </p>
               </div>
 
-              {/* Trust badges */}
-              <div className="flex flex-col gap-3 shrink-0">
-                <div className="flex items-center gap-3 p-3 bg-surface-container-low border border-surface-container-highest rounded-2xl">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                    <BadgeCheck className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-primary uppercase tracking-wider">Terakreditasi BNSP</p>
-                    <p className="text-xs text-on-surface-variant">Badan Nasional Sertifikasi Profesi</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-surface-container-low border border-surface-container-highest rounded-2xl">
-                  <div className="w-10 h-10 rounded-xl bg-gold-accent/10 flex items-center justify-center shrink-0">
-                    <Shield className="w-5 h-5 text-gold-accent" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-gold-accent uppercase tracking-wider">ISO-Compliant</p>
-                    <p className="text-xs text-on-surface-variant">Standar internasional metrologi</p>
-                  </div>
-                </div>
-              </div>
             </div>
 
             {/* Program count */}
