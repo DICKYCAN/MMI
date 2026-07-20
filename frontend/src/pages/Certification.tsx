@@ -82,7 +82,7 @@ export default function Certification() {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-surface relative overflow-hidden pb-24">
+      <div className="min-h-screen bg-surface relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none z-0">
           <div className="absolute top-[10%] -left-[10%] w-[50%] h-[50%] rounded-[100%] bg-secondary/10 blur-[120px] organic-blob" />
           <div className="absolute top-[40%] -right-[15%] w-[60%] h-[60%] rounded-[100%] bg-primary/5 blur-[120px] organic-blob" style={{ animationDelay: '-5s' }} />
