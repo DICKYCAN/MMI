@@ -318,7 +318,7 @@ def sync_pending_payments_for_user(user, limit: int = 10):
         try:
             sync_payment_with_midtrans(payment)
         except Exception as exc:
-            logger.warning('Failed to sync pending payment %s: %s', payment.order_id, exc)
+            logger.warning('Failed to sync pending payment %s: %s | API Resp: %s', payment.order_id, exc, getattr(exc, 'api_response_dict', None))
             exc_str = str(exc).lower()
             if "404" in exc_str or "doesn't exist" in exc_str or "not found" in exc_str:
                 # Midtrans returns 404 for Snap transactions that haven't had a payment method selected yet.
@@ -421,7 +421,7 @@ def create_membership_payment(request):
         snap = _get_snap()
         transaction = snap.create_transaction(param)
     except Exception as e:
-        logger.error('Midtrans create_transaction failed: %s', e)
+        logger.exception('Midtrans create_transaction failed: %s | API Resp: %s', e, getattr(e, 'api_response_dict', None))
         payment.delete()
         membership.delete()
         return JsonResponse({'message': f'Gagal membuat transaksi Midtrans: {e}'}, status=502)
@@ -545,7 +545,7 @@ def create_certification_payment_for_registration(request, registration_id):
         snap = _get_snap()
         transaction = snap.create_transaction(param)
     except Exception as e:
-        logger.error('Midtrans create_transaction failed: %s', e)
+        logger.exception('Midtrans create_transaction failed: %s | API Resp: %s', e, getattr(e, 'api_response_dict', None))
         payment.delete()
         registration.payment_status = 'pending_payment'
         registration.transaction_id = ''
@@ -707,7 +707,7 @@ def create_event_payment(request):
         snap = _get_snap()
         transaction = snap.create_transaction(param)
     except Exception as e:
-        logger.error('Midtrans create_transaction failed: %s', e)
+        logger.exception('Midtrans create_transaction failed: %s | API Resp: %s', e, getattr(e, 'api_response_dict', None))
         payment.delete()
         registration.delete()
         return JsonResponse({'message': f'Gagal membuat transaksi Midtrans: {e}'}, status=502)
@@ -923,7 +923,7 @@ def confirm_payment(request, order_id):
     try:
         status = sync_payment_with_midtrans(payment)
     except Exception as e:
-        logger.error('Midtrans status check failed for %s: %s', order_id, e)
+        logger.exception('Midtrans status check failed for %s: %s | API Resp: %s', order_id, e, getattr(e, 'api_response_dict', None))
         return JsonResponse({'message': f'Gagal cek status Midtrans: {e}'}, status=502)
 
     payment.refresh_from_db()
@@ -958,7 +958,7 @@ def resume_payment(request, order_id):
             sync_payment_with_midtrans(payment)
             payment.refresh_from_db()
     except Exception as e:
-        logger.error('Midtrans resume sync failed for %s: %s', order_id, e)
+        logger.exception('Midtrans resume sync failed for %s: %s | API Resp: %s', order_id, e, getattr(e, 'api_response_dict', None))
         exc_str = str(e).lower()
         if "404" in exc_str or "doesn't exist" in exc_str or "not found" in exc_str:
             if timezone.now() - payment.created_at > timezone.timedelta(hours=24):
