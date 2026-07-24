@@ -173,7 +173,7 @@ export default function Landing() {
             </div>
 
             <div className="space-y-4">
-              <p className="eyebrow">Organisasi Profesional</p>
+              <p className="eyebrow">MMI</p>
               <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-on-surface tracking-tighter leading-[1.05]">
                 Masyarakat<br />
                 Metrologi{' '}
