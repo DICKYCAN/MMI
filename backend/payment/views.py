@@ -318,15 +318,13 @@ def sync_pending_payments_for_user(user, limit: int = 10):
         try:
             sync_payment_with_midtrans(payment)
         except Exception as exc:
+            logger.warning('Failed to sync pending payment %s: %s', payment.order_id, exc)
             exc_str = str(exc).lower()
             if "404" in exc_str or "doesn't exist" in exc_str or "not found" in exc_str:
                 # Midtrans returns 404 for Snap transactions that haven't had a payment method selected yet.
-                # Only cancel if it's older than 1 hour (the custom expiration).
-                if timezone.now() - payment.created_at > timezone.timedelta(hours=1):
-                    logger.info('Canceling expired unselected Snap payment %s', payment.order_id)
+                # Only cancel if it's older than 24 hours (the default expiration).
+                if timezone.now() - payment.created_at > timezone.timedelta(hours=24):
                     _cancel_pending_payment_locally(payment)
-            else:
-                logger.warning('Failed to sync pending payment %s: %s', payment.order_id, exc)
 
     _deduplicate_pending_payments_for_user(user)
 
@@ -963,10 +961,10 @@ def resume_payment(request, order_id):
         logger.error('Midtrans resume sync failed for %s: %s', order_id, e)
         exc_str = str(e).lower()
         if "404" in exc_str or "doesn't exist" in exc_str or "not found" in exc_str:
-            if timezone.now() - payment.created_at > timezone.timedelta(hours=1):
+            if timezone.now() - payment.created_at > timezone.timedelta(hours=24):
                 _cancel_pending_payment_locally(payment)
                 payment.refresh_from_db()
-                return JsonResponse({'message': 'Pembayaran ini sudah melewati batas waktu 1 jam dan telah dibatalkan.'}, status=404)
+                return JsonResponse({'message': 'Pembayaran ini sudah melewati batas waktu dan telah dibatalkan.'}, status=404)
             # If it's a fresh Snap transaction (under 24h), it might just not be created in Core API yet.
             # We don't cancel it, we just return the existing token to let them resume.
             pass
