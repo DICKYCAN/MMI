@@ -75,7 +75,7 @@ class DeployPermissionTests(TestCase):
                 'id': str(self.plan.id_plan),
                 'name': 'Changed',
                 'price': '1',
-                'duration': '1',
+                'duration': '2',
             },
             content_type='application/json',
         )
