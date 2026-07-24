@@ -170,10 +170,6 @@ export default function Landing() {
                 <span className="live-dot" />
                 Aktif & Beroperasi
               </span>
-              <span className="trust-badge">
-                <Award className="w-3 h-3" />
-                Terakreditasi
-              </span>
             </div>
 
             <div className="space-y-4">
