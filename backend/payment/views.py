@@ -415,6 +415,10 @@ def create_membership_payment(request):
             'unfinish': _frontend_callback_url('/payment/unfinish'),
             'error': _frontend_callback_url('/payment/error'),
         },
+        'custom_expiry': {
+            'expiry_duration': 60,
+            'unit': 'minute'
+        },
     }
 
     try:
@@ -538,6 +542,10 @@ def create_certification_payment_for_registration(request, registration_id):
             'finish': _frontend_callback_url('/payment/finish'),
             'unfinish': _frontend_callback_url('/payment/unfinish'),
             'error': _frontend_callback_url('/payment/error'),
+        },
+        'custom_expiry': {
+            'expiry_duration': 60,
+            'unit': 'minute'
         },
     }
 
@@ -700,6 +708,10 @@ def create_event_payment(request):
             'finish': _frontend_callback_url('/payment/finish'),
             'unfinish': _frontend_callback_url('/payment/unfinish'),
             'error': _frontend_callback_url('/payment/error'),
+        },
+        'custom_expiry': {
+            'expiry_duration': 60,
+            'unit': 'minute'
         },
     }
 
